@@ -379,19 +379,20 @@ for Cargt SOMs are in the Cargt patches, so U-Boot without them doesn't
 train the DDR and the board doesn't boot.
 
 ``devtool modify u-boot-imx`` gives you the source with the patches as
-commits. With the wrynose BSP, ``bitbake u-boot-imx`` then fails in
-``do_configure`` with ``cp: cannot stat '.../<defconfig>/.config'``. The
-U-Boot class names its build directory ``<defconfig>-sd``, but devtool
-copies the ``.config`` from ``<defconfig>``. Turn off devtool's
-``menuconfig`` support for U-Boot in your build directory's
-``conf/local.conf`` before you use ``devtool``:
+commits. The ``wrynose`` branch of meta-imx-cargt from November 25, 2026
+works with ``devtool`` as it is.
+
+Older ``wrynose`` layers, and the ``wrynose-6.18.37`` branch until the fix
+is merged there, need one extra line. Without it, ``bitbake u-boot-imx``
+fails in ``do_configure`` with ``cp: cannot stat
+'.../<defconfig>/.config'``: the U-Boot class names its build directory
+``<defconfig>-sd``, but devtool copies the ``.config`` from
+``<defconfig>``. Turn off devtool's ``menuconfig`` support for U-Boot in
+your build directory's ``conf/local.conf`` before you use ``devtool``:
 
 .. code-block:: bash
 
    KCONFIG_CONFIG_ENABLE_MENUCONFIG:pn-u-boot-imx = "false"
-
-A fix in meta-imx-cargt that makes this line unnecessary is in review.
-Once it is in your layer, you can leave the line out.
 
 The recipe copies the defconfigs and device trees into the source tree
 each time it configures it, so run ``bitbake u-boot-imx`` once before you
@@ -429,7 +430,7 @@ the source:
 
 .. code-block:: bash
 
-   devtool modify u-boot-imx          # with the local.conf line above
+   devtool modify u-boot-imx          # older layers: add the local.conf line above first
    # edit workspace/sources/u-boot-imx
    bitbake imx-boot
 

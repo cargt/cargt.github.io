@@ -115,7 +115,7 @@ The status column means:
      - 1 MP (1280 x 800), color, global shutter; the AP1302 sends
        processed YUV
      - i.MX 93 00363 on the 00365
-     - **Tested on hardware, in review:** 1280 x 800 at 60 fps on CSI-1
+     - **Tested on hardware:** 1280 x 800 at 60 fps on CSI-1
        (J21), full frames. The module plugs straight into J21. camweb
        shows 14 of the AP1302's controls; Scene Mode is hidden because it
        leaves the AP1302 stuck until a reboot. The AP1302 firmware is
