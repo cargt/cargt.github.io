@@ -128,7 +128,7 @@ Summary
      - 250
      - 1,184
    * - Speedometer 3.1, WPE WebKit / Chromium
-     - 1.29 / 1.54 (one run)
+     - 1.29 / 1.55
      - 1.18 / 1.41
      - 0.696 / 0.921
      - Not measured
@@ -650,21 +650,25 @@ at a time. WPE WebKit and Chromium took turns, with a 60-second pause between
 runs. Each score is the median of the runs listed, with the lowest and
 highest run in brackets.
 
-The i.MX 95 and STM32MP257F boards are the ones in the table above. The
-8M Plus and i.MX 93 runs used other boards with the same SOMs: the 8M Plus on
-the 00365 carrier with a 1280×800 LVDS panel, and the i.MX 93 on the 00428
-carrier. On the 8M Plus, WPE WebKit ran with CPU painting; see below.
+The STM32MP257F board is the one in the table above. The others are
+different boards with the same SOMs: the i.MX 95 and the 8M Plus on the 00365
+carrier with a 1280×800 LVDS panel, and the i.MX 93 on the 00428 carrier.
+
+On the i.MX 95, WPE WebKit ran as WebKit's MiniBrowser instead of ``cog``,
+because cog's Wayland platform doesn't work with the Mali driver. One of its
+six Speedometer runs is left out, because a drawing glitch covered the score.
+On the 8M Plus, WPE WebKit ran with CPU painting; see below.
 
 .. figure:: /_static/images/charts/img-bench-speedometer.svg
    :width: 100%
-   :alt: Bar chart of Speedometer 3.1 scores, the median with the lowest and highest run. i.MX 95: WPE WebKit 1.29, Chromium 1.54 (one run each). i.MX 8M Plus: WPE WebKit 1.18 (1.17 to 1.20), Chromium 1.41 (1.40 to 1.42). i.MX 93: WPE WebKit 0.696 (0.691 to 0.700), Chromium 0.921 (0.905 to 0.929). STM32MP257F: WPE WebKit 0.838 (0.831 to 0.843); no Chromium in the image.
+   :alt: Bar chart of Speedometer 3.1 scores, the median with the lowest and highest run. i.MX 95: WPE WebKit 1.29 (1.28 to 1.29), Chromium 1.55 (1.54 to 1.55). i.MX 8M Plus: WPE WebKit 1.18 (1.17 to 1.20), Chromium 1.41 (1.40 to 1.42). i.MX 93: WPE WebKit 0.696 (0.691 to 0.700), Chromium 0.921 (0.905 to 0.929). STM32MP257F: WPE WebKit 0.838 (0.831 to 0.843); no Chromium in the image.
 
    Speedometer 3.1, the median of 5 to 87 runs, with whiskers from the
-   lowest to the highest run. The i.MX 95 results are single runs.
+   lowest to the highest run.
 
 .. figure:: /_static/images/charts/img-bench-motionmark.svg
    :width: 100%
-   :alt: Bar chart of MotionMark 1.3.1 scores, the median with the lowest and highest run. i.MX 95: not measured. i.MX 8M Plus: WPE WebKit 61.6 (56.3 to 63.0); Chromium not measured, because the GPU driver hung. i.MX 93: WPE WebKit 1.99 (1.61 to 2.03), Chromium 29.0 (22.1 to 33.3). STM32MP257F: WPE WebKit 65.3 (64.6 to 65.4); no Chromium in the image.
+   :alt: Bar chart of MotionMark 1.3.1 scores, the median with the lowest and highest run. i.MX 95: WPE WebKit 173.7 (173.6 to 175.2), Chromium 97.2 (88.7 to 106.4). i.MX 8M Plus: WPE WebKit 61.6 (56.3 to 63.0); Chromium not measured, because the GPU driver hung. i.MX 93: WPE WebKit 1.99 (1.61 to 2.03), Chromium 29.0 (22.1 to 33.3). STM32MP257F: WPE WebKit 65.3 (64.6 to 65.4); no Chromium in the image.
 
    MotionMark 1.3.1, the median of three runs (29 for WPE WebKit on the
    8M Plus), with whiskers from the lowest to the highest run.
@@ -680,15 +684,15 @@ carrier. On the 8M Plus, WPE WebKit ran with CPU painting; see below.
      - MotionMark 1.3.1
      - Runs
    * - 00414 i.MX 95, 1280×800, Mali-G310
-     - WPE WebKit 2.52.6
-     - 1.29
-     - Not measured
-     - 1 Speedometer
+     - WPE WebKit 2.52.6 (MiniBrowser)
+     - 1.29 (1.28 to 1.29)
+     - 173.7 (173.6 to 175.2)
+     - 5 Speedometer, 3 MotionMark
    * -
      - Chromium 142
-     - 1.54
-     - Not measured
-     - 1 Speedometer
+     - 1.55 (1.54 to 1.55)
+     - 97.2 (88.7 to 106.4)
+     - 6 Speedometer, 3 MotionMark
    * - 00377 i.MX 8M Plus, 1280×800, GC7000UL
      - WPE WebKit 2.52.6, CPU painting
      - 1.18 (1.17 to 1.20)
@@ -716,9 +720,13 @@ carrier. On the 8M Plus, WPE WebKit ran with CPU painting; see below.
      - 8 Speedometer, 3 MotionMark
 
 On Speedometer, runs on the same board differed by less than 3%. Chromium 142
-scored higher than WPE WebKit 2.52 on every i.MX SOM: 19% on the i.MX 95, 19%
+scored higher than WPE WebKit 2.52 on every i.MX SOM: 20% on the i.MX 95, 19%
 on the 8M Plus and 32% on the i.MX 93. The STM32MP257F, with WPE WebKit 2.54,
 lands between the i.MX 93 and the 8M Plus.
+
+MotionMark reverses the order on the i.MX 95: WPE WebKit scored 174 and
+Chromium 97, both at 60 frames per second. These are the highest MotionMark
+scores here. Chromium's runs also varied more, from 89 to 106.
 
 On the i.MX 93, both browsers draw on the CPU. WPE WebKit scored about 2 on
 MotionMark, the bottom of its scale, and Chromium 29. On the STM32MP257F, WPE
@@ -737,7 +745,7 @@ the same setting for WPE WebKit 2.52 on the 8M Plus.
 
 Chromium's MotionMark was not measured on the 8M Plus, because the driver
 hang in the first series stopped those runs; its Speedometer score counts
-only the runs before the hang. MotionMark was not run on the i.MX 95.
+only the runs before the hang.
 
 For frame rates on real pages, memory use and how to pick a browser for each
 SoC, see :doc:`web-browsers`.
