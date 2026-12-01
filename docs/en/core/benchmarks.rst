@@ -100,7 +100,7 @@ Summary
      - No 3D GPU
      - 549 (GCNanoUltra)
    * - MobileNet v1 on the NPU, ms (lower is better)
-     - Not measured; see `NPU`_
+     - 1.2; see `NPU`_
      - 3.4
      - 3.9
      - Not measured
@@ -148,9 +148,9 @@ What the results show:
   the SoC (see `Storage`_). The STM32MP257F image runs its eMMC in HS200
   mode at 100 MHz, so it reads about three times slower than the i.MX 93
   with the same eMMC chip.
-- **NPU:** on the 8M Plus and i.MX 93, the NPU runs MobileNet v1 8 to 14
-  times faster than all CPU cores together. On its six cores, the i.MX 95
-  CPU alone takes 12.9 ms.
+- **NPU:** the i.MX 95 NPU runs MobileNet v1 in 1.2 ms, about three times
+  faster than the 8M Plus and i.MX 93 NPUs. On each of the three SOMs, the
+  NPU is 8 to 14 times faster than all CPU cores together.
 - **Ethernet:** every SOM sends and receives at Gigabit line rate, so
   Ethernet does not set them apart.
 - **Web browsers:** Chromium scores 19 to 32% higher than WPE WebKit on
@@ -208,10 +208,10 @@ under `Results by Test`_.
 
 .. figure:: /_static/images/charts/img-bench-mobilenet.svg
    :width: 100%
-   :alt: Log-scale bar chart of MobileNet v1 inference time in ms. NPU: i.MX 8M Plus 3.4, i.MX 93 3.9. CPU one core: i.MX 95 54.2, i.MX 8M Plus 161.6, i.MX 93 60.2, i.MX 91 77.5. CPU all cores: 12.9, 47.6, 33.1 and 77.5.
+   :alt: Log-scale bar chart of MobileNet v1 inference time in ms. NPU: i.MX 95 1.2, i.MX 8M Plus 3.4, i.MX 93 3.9. CPU one core: i.MX 95 54.2, i.MX 8M Plus 161.6, i.MX 93 60.2, i.MX 91 77.5. CPU all cores: 12.9, 47.6, 33.1 and 77.5.
 
    MobileNet v1 inference time on the NPU and on the CPU (log scale). The
-   i.MX 95 and STM32MP257F NPUs are not measured yet; see `NPU`_.
+   STM32MP257F NPU is not measured yet; see `NPU`_.
 
 .. figure:: /_static/images/charts/img-bench-latency.svg
    :width: 100%
@@ -519,7 +519,7 @@ run the same model without a delegate.
      - CPU, all cores (ms)
    * - 00414 i.MX 95
      - eIQ Neutron, ``libneutron_delegate.so``
-     - Not measured
+     - 1.2
      - 54.2
      - 12.9
    * - 00377 i.MX 8M Plus
@@ -552,11 +552,17 @@ Cargt images do not turn on the i.MX 93 NPU (see :doc:`npu`). Its NPU time is
 from an earlier measurement for :doc:`npu`, on an 00363 i.MX 93 on the 00428
 carrier with the NPU turned on, using the same model and tool.
 
-The i.MX 95 NPU runs only models converted with NXP's eIQ Neutron converter
-(part of the eIQ Toolkit), which is not in the Cargt package feeds. With the
-unconverted model, the Neutron delegate leaves every operation on the CPU.
+The i.MX 95 NPU runs only models converted with NXP's eIQ Neutron converter.
+With the unconverted model, the Neutron delegate leaves every operation on the
+CPU. The converted model moves the whole network onto the NPU, leaving only
+the input and output conversion on the CPU, and classifies the test image the
+same as the CPU does. The i.MX 95 NPU time is from an 00414 board on the 00365
+carrier running the camera image (kernel 6.18.37), with the runtime from the
+Cargt package feed (``neutron`` 3.1.1 and ``tensorflow-lite-neutron-delegate``)
+and a model converted with eIQ Neutron SDK 3.1.1; see `How It Was Measured`_.
+
 The STM32MP257F NPU needs ST's X-LINUX-AI packages, which are not in the
-tested image. Neither NPU is measured yet. The i.MX 91 has no NPU.
+tested image, so it is not measured yet. The i.MX 91 has no NPU.
 
 On the CPU, a Cortex-A55 core runs the quantized model about three times
 faster than the 8M Plus's Cortex-A53; the Cortex-A55 has dot-product
@@ -830,6 +836,30 @@ NPU (here with the i.MX 8M Plus delegate; see :doc:`npu` for the i.MX 93):
 On the 8M Plus, the first inference takes about 3 seconds while the delegate
 compiles the model for the NPU; ``benchmark_model`` reports it separately
 from the average.
+
+On the i.MX 95, convert the model on a Linux PC first. The converter is NXP's
+eIQ Neutron SDK, a Python package from NXP's eIQ repository, under NXP's
+license. Its version must match the board's ``neutron`` package (3.1.1 here):
+
+.. code-block:: bash
+
+   python3 -m venv eiq && . eiq/bin/activate
+   pip install "eiq-neutron-sdk==3.1.1" --index-url https://eiq.nxp.com/repository \
+       --extra-index-url https://pypi.org/simple
+   neutron_converter --input mobilenet_v1_1.0_224_quant.tflite --target imx95 \
+       --output mobilenet_v1_1.0_224_quant_imx95.tflite
+
+Then, on the board, with ``neutron`` and ``tensorflow-lite-neutron-delegate``
+installed:
+
+.. code-block:: bash
+
+   cd /usr/bin/tensorflow-lite-2.19.0/examples
+   ./benchmark_model --graph=mobilenet_v1_1.0_224_quant_imx95.tflite \
+       --external_delegate_path=/usr/lib/libneutron_delegate.so --num_runs=200
+
+The delegate reports ``1 nodes delegated out of 3 nodes``: the one node is the
+whole converted network.
 
 Ethernet, with ``iperf3 -s`` running on a PC on the same network:
 
