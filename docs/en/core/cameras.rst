@@ -85,9 +85,11 @@ The status column means:
      - **Tested on hardware** (00395-01, wrynose): 1120 x 1360 NV12 at
        60 fps through the ISP, with no dropped frames. It uses the
        kernel's own ``vd56g3`` driver and the VD66GY tuning file that
-       comes with ST's libcamera 0.7. The published wrynose image doesn't
-       have it yet: it needs ``CONFIG_VIDEO_VD56G3=m`` in the kernel and a
-       device tree overlay for the camera. Image tuning is not calibrated.
+       comes with ST's libcamera 0.7. The meta-st-cargt wrynose layer
+       builds the driver (``CONFIG_VIDEO_VD56G3=m``) as of Nov 30, 2026,
+       but the published wrynose image is older and doesn't have it yet.
+       The camera also needs a device tree overlay, which is not in a
+       Cargt layer. Image tuning is not calibrated.
    * - ST VD56G3 and VD66GY
      - See above
      - i.MX 95 00414 on the 00365
@@ -202,8 +204,10 @@ Known Issues
   monochrome formats (``MEDIA_BUS_FMT_Y8_1X8`` and ``Y10_1X10``). With a
   VD56G3 or VD5943, the kernel logs ``stm32-csi: Unsupported code 8193,
   use default``, and the receiver drops every frame. Color sensors, such
-  as the IMX335 and the VD66GY, are not affected. Cargt has a kernel
-  patch that adds the formats. It is not in a Cargt layer yet.
+  as the IMX335 and the VD66GY, are not affected. The meta-st-cargt
+  wrynose layer adds the formats (Y8, Y10, Y12 and Y14) with a kernel
+  patch as of Nov 30, 2026, and the next published wrynose image will
+  include it. Until then, build the kernel from the layer.
 - **Raw sensors on the i.MX 93 give only one row per frame.** With an
   IMX335, frames arrive at the right size and rate with no receiver
   errors, but only row 0 of each frame has image data. The likely cause
