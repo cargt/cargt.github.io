@@ -583,6 +583,12 @@ logged at every boot, so you can compare it with what the viewer shows:
    journalctl -b | grep cargt-weston-vnc
    # cargt-weston-vnc: mirroring DSI-1 on port 5900, certificate sha256 Fingerprint=...
 
+VNC mirrors the display Weston runs on. On an i.MX 93 set up for a USB
+display (``cargt_weston_display=gud``, see `Weston on a USB Display`_) or a
+2.8" SPI panel, that is the USB or SPI display, which Weston names
+``UNNAMED-1`` rather than ``USB-1`` or ``SPI-1``, so the log line reads
+``mirroring UNNAMED-1``.
+
 The viewer must support VeNCrypt with X509Plain, the only security type
 offered. TigerVNC's ``vncviewer`` does; noVNC doesn't. Connect to the
 board's IP address and accept the certificate:
@@ -600,13 +606,16 @@ Other settings, in the same directory as the key pair:
 
 - Turn VNC off: create a file named ``disabled`` and restart Weston (on
   STM32MP2, reboot).
-- Mirror a display other than the first connected one: write its connector
-  name, such as ``HDMI-A-1``, to a file named ``output``.
+- Mirror a different display: write Weston's name for it, as shown in the
+  log line above, to a file named ``output``. For example ``HDMI-A-1``, or
+  ``UNNAMED-1`` for a USB or SPI display on i.MX.
 
 With VNC loaded, ``weston-screenshooter`` needs ``--output=<name>``, for
 example ``--output=DSI-1``. Without it, it waits for the VNC output, which
 is off while no viewer is connected.
 
 This was tested on an i.MX 93 00363 on the 00428 with the 5.5" display
-(G2D renderer) and an STM32MP2 00395-01 on the 00365 with the 5.5" display
-(GL renderer). The i.MX 91 and i.MX 95 haven't been tested.
+(G2D renderer), an i.MX 93 00363 on the 00365 with a 240x240 USB display
+(STM32H573I-DK, pixman renderer) and an STM32MP2 00395-01 on the 00365 with
+the 5.5" display (GL renderer). The i.MX 91 and i.MX 95 haven't been
+tested.
