@@ -35,14 +35,16 @@ Step 1: What You Need
           :sync: imx
 
           `UUU <https://github.com/nxp-imx/mfgtools/releases>`__ (NXP's
-          Universal Update Utility). Use a recent version; see
-          :doc:`flashing-troubleshooting`.
+          Universal Update Utility) for eMMC or an SD card in the board. Use
+          a recent version; see :doc:`flashing-troubleshooting`. For an SD
+          card in a card reader, ``bmaptool`` on a Linux host also works.
 
       .. tab-item:: STM32MP2
           :sync: stm32mp2
 
           `STM32CubeProgrammer <https://www.st.com/en/development-tools/stm32cubeprog.html>`__
-          for eMMC, or ``bmaptool`` on a Linux host for an SD card.
+          for eMMC, or ``bmaptool`` on a Linux host for an SD card in a card
+          reader.
 
 Step 2: Find Your MACHINE
 -------------------------
