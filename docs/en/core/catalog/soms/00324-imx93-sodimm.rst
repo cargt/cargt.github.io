@@ -30,6 +30,11 @@
    :width: 30%
    :title: 00324 i.MX 93 SODIMM - back
 
+.. thumbnail:: /_static/images/photos/soms/00324-on-00326.jpg
+   :group: 00324
+   :width: 30%
+   :title: 00324 i.MX 93 SODIMM on the 00326 carrier
+
 Software Releases
 ------------------
 
