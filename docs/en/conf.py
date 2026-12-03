@@ -21,6 +21,21 @@ extensions = [
     "sphinxcontrib.images",
     # "notfound.extension",  # enable if you added sphinx-notfound-page
 ]
+# Copy buttons on code blocks leave out shell, U-Boot and gdb prompts, so a
+# copied block pastes straight into a terminal. In a block with prompts, only
+# the prompt lines (the commands) are copied, not the output shown after them.
+copybutton_prompt_text = (
+    r"[\w.-]+@[\w.-]+:[^\s]*[#$] "  # root@imx93-cargt-00363-00365:~#
+    r"|\$ "                          # $ (host shell)
+    r"|u-boot=> |STM32MP> "           # U-Boot
+    r"|\(gdb\) "                     # gdb
+    r"|[A-Z]:\\[^>]*>"               # C:\NXP\images> (Windows)
+)
+copybutton_prompt_is_regexp = True
+copybutton_only_copy_prompt_lines = True
+copybutton_line_continuation_character = "\\"
+copybutton_here_doc_delimiter = "EOF"
+copybutton_copy_empty_lines = False
 images_config = {
     # Use the explicit `.. thumbnail::` directive for product-photo galleries
     # rather than hijacking every `.. image::`/`.. figure::` on the site.
