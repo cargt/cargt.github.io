@@ -1,7 +1,8 @@
-# Vulnerability Finder data and page
+# Open Source SBOM Vulnerability Finder: data and page
 
-The Vulnerability Finder at `dev.cargt.com/vuln-finder/` shows the known CVEs
-in Cargt Yocto images. It is a prototype: the data job below is not in CI yet.
+The Open Source SBOM Vulnerability Finder at `dev.cargt.com/vuln-finder/` shows the known CVEs
+in any Yocto image from its SPDX 3.0 SBOM, with example reports for Cargt
+reference images. It is a prototype: the data job below is not in CI yet.
 
 - **Nightly images**: reports from
   [sbom-cve-check](https://github.com/bootlin/sbom-cve-check) (Bootlin,
