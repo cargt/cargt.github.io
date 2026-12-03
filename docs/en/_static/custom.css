@@ -189,11 +189,14 @@ footer span.commit tt, footer span.commit .rst-content tt, footer span.commit co
   white-space: normal;
 }
 
-/* Data pages (e.g. Thermal Test Data) opt in with ".. rst-class:: cargt-wide-page"
-   to use more of the window for wide tables, with slightly smaller table text. */
-.wy-nav-content:has(.cargt-wide-page) {
-  max-width: 1400px;
+/* sphinx_rtd_theme caps page content at 800 px, which leaves a wide blank
+   strip on large screens. Let the content fill the window instead. */
+.wy-nav-content {
+  max-width: none;
 }
+
+/* Data pages (e.g. Thermal Test Data) opt in with ".. rst-class:: cargt-wide-page"
+   for slightly smaller table text in their wide tables. */
 .wy-nav-content:has(.cargt-wide-page) .rst-content table.docutils {
   font-size: 13px;
 }
