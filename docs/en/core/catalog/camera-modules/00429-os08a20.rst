@@ -22,14 +22,24 @@
    :width: 30%
    :title: Side: on the optional Raspberry Pi 22-pin FFC adapter board
 
+.. thumbnail:: /_static/images/photos/camera-modules/00431-adapter-a.jpg
+   :group: cam-00429
+   :width: 30%
+   :title: 00431 adapter board: Raspberry Pi 22-pin FFC side
+
+.. thumbnail:: /_static/images/photos/camera-modules/00431-adapter-b.jpg
+   :group: cam-00429
+   :width: 30%
+   :title: 00431 adapter board: 30-pin side, to the camera module
+
 The 00429 is an 8 MP color camera module with an OmniVision OS08A20
 sensor. The sensor sends raw Bayer frames to the host processor, and the
 host's ISP does the demosaicing, exposure and white balance, so image
 tuning stays in software. The sensor's Nyxel technology raises its
 sensitivity at 850 nm and 940 nm for use with infrared lighting.
 
-Ordering part number: **010-00429-00**. An adapter board for a Raspberry Pi
-22-pin FFC cable is available as an option.
+Ordering part number: **010-00429-00**. The 00431 adapter board, for a Raspberry Pi
+22-pin FFC cable, is available as an option.
 
 Tested Platforms
 ----------------

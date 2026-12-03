@@ -22,6 +22,16 @@
    :width: 30%
    :title: Side: on the optional Raspberry Pi 22-pin FFC adapter board
 
+.. thumbnail:: /_static/images/photos/camera-modules/00431-adapter-a.jpg
+   :group: cam-00447
+   :width: 30%
+   :title: 00431 adapter board: Raspberry Pi 22-pin FFC side
+
+.. thumbnail:: /_static/images/photos/camera-modules/00431-adapter-b.jpg
+   :group: cam-00447
+   :width: 30%
+   :title: 00431 adapter board: 30-pin side, to the camera module
+
 The 00447 is a 5.1 MP camera module built in two versions, with the same
 board and connector:
 
@@ -43,8 +53,8 @@ board and connector:
 Both sensors have a global shutter, up to 100 fps at full resolution, and a
 rolling shutter, up to 50 fps, chosen frame by frame. The rolling shutter
 has lower noise and HDR up to 100 dB. ST commits to supplying the sensors
-for at least 10 years. An adapter board for a Raspberry Pi 22-pin FFC cable
-is available as an option.
+for at least 10 years. The 00431 adapter board, for a Raspberry Pi 22-pin FFC
+cable, is available as an option.
 
 The **VB1943** separates color and near-infrared on the sensor. It can send
 a Bayer color image with the infrared removed, a full-resolution infrared
