@@ -13,15 +13,20 @@
    * - Form Factor
      - OSM-L
 
-.. thumbnail:: /_static/images/photos/soms/00414-1.png
+.. thumbnail:: /_static/images/photos/soms/00414-top.jpg
    :group: 00414
-   :width: 45%
-   :title: 00414 i.MX 95 OSM-L - top (render)
+   :width: 30%
+   :title: 00414 i.MX 95 OSM-L - top
 
-.. thumbnail:: /_static/images/photos/soms/00414-2.png
+.. thumbnail:: /_static/images/photos/soms/00414-bottom.jpg
    :group: 00414
-   :width: 45%
-   :title: 00414 i.MX 95 OSM-L - bottom (render)
+   :width: 30%
+   :title: 00414 i.MX 95 OSM-L - bottom
+
+.. thumbnail:: /_static/images/photos/soms/00414-on-00365.jpg
+   :group: 00414
+   :width: 30%
+   :title: 00414 i.MX 95 OSM-L on the 00365 carrier
 
 Software Releases
 ------------------
