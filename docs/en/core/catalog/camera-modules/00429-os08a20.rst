@@ -1,0 +1,125 @@
+.. _cam-00429:
+
+00429 — OS08A20 8 MP Camera Module
+==================================
+
+.. rst-class:: cargt-applies-to
+
+**Applies to:** :bdg-primary:`i.MX`
+
+.. thumbnail:: /_static/images/photos/camera-modules/00429-os08a20-front.jpg
+   :group: cam-00429
+   :width: 30%
+   :title: OS08A20 camera module with an M12 lens
+
+.. thumbnail:: /_static/images/photos/camera-modules/00429-os08a20-rear.jpg
+   :group: cam-00429
+   :width: 30%
+   :title: Rear: 30-pin board-to-board connector, regulators and 24 MHz clock
+
+.. thumbnail:: /_static/images/photos/camera-modules/00429-os08a20-side-adapter.jpg
+   :group: cam-00429
+   :width: 30%
+   :title: Side: on the optional Raspberry Pi 22-pin FFC adapter board
+
+.. thumbnail:: /_static/images/photos/camera-modules/00431-adapter-a.jpg
+   :group: cam-00429
+   :width: 30%
+   :title: 00431 adapter board: Raspberry Pi 22-pin FFC side
+
+.. thumbnail:: /_static/images/photos/camera-modules/00431-adapter-b.jpg
+   :group: cam-00429
+   :width: 30%
+   :title: 00431 adapter board: 30-pin side, to the camera module
+
+The 00429 is an 8 MP color camera module with an OmniVision OS08A20
+sensor. The sensor sends raw Bayer frames to the host processor, and the
+host's ISP does the demosaicing, exposure and white balance, so image
+tuning stays in software. The sensor's Nyxel technology raises its
+sensitivity at 850 nm and 940 nm for use with infrared lighting.
+
+Ordering part number: **010-00429-00**. The 00431 adapter board, for a Raspberry Pi
+22-pin FFC cable, is available as an option.
+
+Tested Platforms
+----------------
+
+.. list-table::
+   :class: wrap-cells
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Board
+     - Status
+   * - i.MX 95 00414 on the 00365
+     - **Supported** in the published wrynose image, on either camera
+       connector or both at once. One camera streamed 1920 x 1080 at
+       60 fps for 10 hours, and two cameras together streamed 1920 x 1080
+       at 60 fps each for 16 hours, with no dropped frames. One camera also
+       runs at 3840 x 2160 and 30 fps.
+   * - i.MX 8M Plus 00377 on the 00365
+     - **Tested on hardware:** streams through the i.MX 8M Plus ISP and
+       dewarp engine with GStreamer's ``v4l2src``, not libcamera.
+   * - i.MX 93 00363 on the 00365
+     - **In development.** The i.MX 93 has one 2-lane CSI-2 receiver, which
+       limits the OS08A20 to 1920 x 1080 at 60 fps.
+
+The status terms are explained in :ref:`cameras-supported`.
+
+See :doc:`/core/cameras` for how to select the camera's device tree and
+capture with libcamera and GStreamer.
+
+Specifications
+--------------
+
+.. list-table::
+   :class: wrap-cells
+   :widths: 30 70
+
+   * - Sensor
+     - OmniVision OS08A20 (OS08A20-H92A-1C), color, rolling shutter
+   * - Resolution
+     - 3840 x 2160 (8.3 MP), 2.0 µm pixels, 1/1.8" optical format
+       (8.9 mm diagonal)
+   * - Sensor maximum frame rate
+     - 60 fps at 3840 x 2160 and 2560 x 1440, 120 fps at 1920 x 1080.
+       The rate you get depends on the CSI-2 link and the host.
+   * - HDR
+     - 2-exposure staggered HDR
+   * - Output
+     - RAW10 or RAW12 Bayer over MIPI CSI-2, up to 4 lanes at up to
+       1.5 Gbit/s per lane
+   * - Control
+     - SCCB (I²C-compatible)
+   * - Chief ray angle
+     - 11°, linear
+   * - Supply
+     - 3.3 V single input; on-board 2.8 V, 1.8 V and 1.2 V regulators;
+       24 MHz clock on board. About 240 mA for the sensor when streaming.
+   * - Lens mount
+     - M12 (S-mount)
+   * - Size
+     - 25 x 25 mm board, 1.2 mm thick; 18.7 mm tall with the M12 holder and
+       no lens. Two Ø2.2 mm (M2) mounting holes.
+   * - Operating temperature
+     - −30 to +85 °C sensor junction; stable image 0 to +60 °C
+
+Choosing a Lens
+---------------
+
+- Cover at least the 8.9 mm sensor diagonal, or the corners darken at full
+  resolution.
+- Match the sensor's 11° chief ray angle. A steeper lens causes color
+  shading toward the corners.
+- The 2.0 µm pixels put the sensor's Nyquist limit at 250 lp/mm.
+- Use an IR-cut filter for accurate daylight color. For scenes lit at
+  850 nm or 940 nm, use an IR-pass or day/night switchable filter.
+
+Connector
+---------
+
+.. include:: connector.rst.inc
+
+On the 00429, PWREN_CAM drives the sensor's XSHUTDOWN, and LEDEN_CAM
+follows the sensor's VSYNC, for example to strobe an illuminator. Both
+pass through a series diode on the module.

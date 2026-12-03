@@ -19,6 +19,8 @@ running ``cargt-image-dev`` (wrynose).
    :local:
    :depth: 1
 
+.. _cameras-supported:
+
 Supported and Planned Cameras
 -----------------------------
 
@@ -32,6 +34,12 @@ The status column means:
 - **In development:** work on the driver or device tree has started.
 - **Planned:** chosen for support; work hasn't started.
 
+Cargt makes its own camera modules, the :ref:`00429 <cam-00429>`
+(OS08A20) and the :ref:`00447 <cam-00447>` (VB1943 and VB5943). Their
+pages have photos, specifications and the connector pinout. Where a row
+below names ST's evaluation board instead, the result was measured with
+that board, not the Cargt module.
+
 .. list-table::
    :class: wrap-cells
    :header-rows: 1
@@ -41,12 +49,15 @@ The status column means:
      - Description
      - Board
      - Status
-   * - OmniVision OS08A20
+   * - OmniVision OS08A20 (Cargt :ref:`00429 <cam-00429>`)
      - 8 MP (3840 x 2160), color, rolling shutter, HDR
      - i.MX 95 00414 on the 00365
-     - **Supported** on CSI-1, including a 10-hour stream at 1920 x 1080
-       and 60 fps with no dropped frames. CSI-2, and two cameras on both
-       connectors at once, also stream.
+     - **Supported** on CSI-1, CSI-2, or both at once. One camera
+       streamed 1920 x 1080 at 60 fps for 10 hours, and two cameras
+       together streamed 1920 x 1080 at 60 fps each for 16 hours, with no
+       dropped frames. With two cameras, one process must open both (for
+       example ``cam -c 1 -c 2``); a second process can't open the other
+       camera.
    * - OmniVision OS08A20
      - See above
      - i.MX 8M Plus 00377 on the 00365
@@ -57,11 +68,17 @@ The status column means:
      - STM32MP2 00395 on the 00365
      - **Tested on hardware** (00395-02, scarthgap). On wrynose there are
        no frames yet; see :ref:`cameras-known-issues`.
-   * - ST VD5943
-     - 5.1 MP (2560 x 1984), monochrome
+   * - ST VD5943 (Cargt :ref:`00447 <cam-00447>` VB5943, and ST's
+       evaluation board)
+     - 5.1 MP (2560 x 1984), monochrome, global and rolling shutter
      - STM32MP2 00395 on the 00365
-     - **Tested on hardware** (00395-02, scarthgap). On wrynose there are
-       no frames yet; see :ref:`cameras-known-issues`.
+     - **Tested on hardware.** With scarthgap on the 00395-02, both
+       modules: the 00447 ran at 30 fps in camweb with no errors, with
+       the Cargt ``-cargt`` device tree. With wrynose on the 00395-01,
+       ST's evaluation board: 2560 x 1984 and 1280 x 720 at 30 fps with no
+       errors, and camweb works, with a kernel built from the Cargt layer;
+       the published wrynose image gives no frames yet (see
+       :ref:`cameras-known-issues`).
    * - Sony IMX335 (ST B-CAMS-IMX module)
      - 5 MP (2592 x 1944), color, rolling shutter
      - STM32MP2 00395 on the 00365
@@ -73,10 +90,16 @@ The status column means:
      - STM32MP2 00395 on the 00365
      - **Tested on hardware** (00395-02). See
        :ref:`stm32mp2-hdmi-input`.
-   * - ST VD1943
+   * - ST VD1943 (Cargt :ref:`00447 <cam-00447>` VB1943, and ST's
+       evaluation board)
      - 5.1 MP (2560 x 1984), color and near-infrared (RGB-IR)
      - STM32MP2 00395 on the 00365
-     - **Tested on hardware** (00395-02): color at 1280 x 720 and 30 fps
+     - **Tested on hardware.** The 00447 with wrynose on the 00395-01:
+       2560 x 1984 and 1280 x 720 at 30 fps with no dropped frames, color
+       through the ISP, and the infrared and RGB-IR modes at 30 fps. The
+       Cargt layer's VD1943 tuning file needs a fix, not merged yet,
+       before libcamera finds the camera. ST's evaluation board with
+       scarthgap on the 00395-02: color at 1280 x 720 and 30 fps
        through the STM32MP2 ISP with libcamera 6.2.1, and raw frames at
        2560 x 1984. Image tuning is not calibrated yet.
    * - ST VD66GY
@@ -94,14 +117,17 @@ The status column means:
      - See above
      - i.MX 95 00414 on the 00365
      - **In development**
-   * - ST VD1943
+   * - ST VD1943 (Cargt :ref:`00447 <cam-00447>` VB1943, and ST's
+       evaluation board)
      - 5.1 MP (2560 x 1984), color and near-infrared (RGB-IR): color,
        infrared, or both from the same frame
      - i.MX 95 00414 on the 00365, and NXP's FRDM-IMX95 board
-     - **Tested on hardware:** on the 00365, 2560 x 1984 at 30 frames per
-       second through the ISP, alone or alongside the VL53L9CX. On the
-       FRDM-IMX95, color, infrared, and color plus infrared run at 30
-       frames per second. Image tuning is not calibrated. See
+     - **Tested on hardware:** on the 00365, the 00447 ran 2560 x 1984 at
+       30 frames per second through the ISP on CSI-1, alone or alongside
+       the VL53L9CX, with the ``-cargt`` device tree. On the FRDM-IMX95,
+       with ST's evaluation board, color, infrared, and color plus
+       infrared run at 30 frames per second. Image tuning is not
+       calibrated. See
        :ref:`the notes below the table <cameras-vd1943-imx95>`.
    * - ST VL53L9CX (STEVAL-VL53L9 module)
      - Time-of-flight 3D depth sensor, 2.3k zones, CSI-2 output
@@ -151,6 +177,12 @@ The status column means:
      - See above
      - i.MX 95 00414 on the 00365
      - **In development**
+   * - Toshiba TC358743 HDMI to CSI-2 bridge
+     - See above
+     - i.MX 8M Plus 00377 on the 00365
+     - **Tested on hardware:** 1920 x 1080 at 30 fps and 800 x 600 at
+       60 fps on 2 CSI-2 lanes, with no receiver errors. 1920 x 1080 at
+       60 fps hasn't been tested.
    * - OmniVision OX03C10 (GMSL module)
      - 2.5 MP (1920 x 1280), color, 140 dB HDR, LED flicker mitigation
      - i.MX 95 00414
@@ -207,7 +239,8 @@ Known Issues
   as the IMX335 and the VD66GY, are not affected. The meta-st-cargt
   wrynose layer adds the formats (Y8, Y10, Y12 and Y14) with a kernel
   patch as of Nov 30, 2026, and the next published wrynose image will
-  include it. Until then, build the kernel from the layer.
+  include it. Until then, build the kernel from the layer. With that
+  kernel, a VD5943 streams at 30 fps with no errors.
 - **Raw sensors on the i.MX 93 give only one row per frame.** With an
   IMX335, frames arrive at the right size and rate with no receiver
   errors, but only row 0 of each frame has image data. The likely cause

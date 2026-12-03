@@ -1,0 +1,206 @@
+.. _cam-00447:
+
+00447 — VB1943 and VB5943 5 MP Camera Modules
+=============================================
+
+.. rst-class:: cargt-applies-to
+
+**Applies to:** :bdg-primary:`i.MX` :bdg-primary:`STM32MP2`
+
+.. thumbnail:: /_static/images/photos/camera-modules/00447-vbx943-front.jpg
+   :group: cam-00447
+   :width: 30%
+   :title: 00447 camera module with an M12 lens
+
+.. thumbnail:: /_static/images/photos/camera-modules/00447-vbx943-rear.jpg
+   :group: cam-00447
+   :width: 30%
+   :title: Rear: 30-pin board-to-board connector, regulators and 24 MHz clock
+
+.. thumbnail:: /_static/images/photos/camera-modules/00447-vbx943-side-adapter.jpg
+   :group: cam-00447
+   :width: 30%
+   :title: Side: on the optional Raspberry Pi 22-pin FFC adapter board
+
+.. thumbnail:: /_static/images/photos/camera-modules/00431-adapter-a.jpg
+   :group: cam-00447
+   :width: 30%
+   :title: 00431 adapter board: Raspberry Pi 22-pin FFC side
+
+.. thumbnail:: /_static/images/photos/camera-modules/00431-adapter-b.jpg
+   :group: cam-00447
+   :width: 30%
+   :title: 00431 adapter board: 30-pin side, to the camera module
+
+The 00447 is a 5.1 MP camera module built in two versions, with the same
+board and connector:
+
+.. list-table::
+   :class: wrap-cells
+   :header-rows: 1
+   :widths: 25 25 50
+
+   * - Module
+     - Part number
+     - Sensor
+   * - VB1943
+     - 010-00447-10
+     - ST VD1943, color and near-infrared (RGB-IR) from one sensor
+   * - VB5943
+     - 010-00447-50
+     - ST VD5943, monochrome, from daylight to 940 nm
+
+Both sensors have a global shutter, up to 100 fps at full resolution, and a
+rolling shutter, up to 50 fps, chosen frame by frame. The rolling shutter
+has lower noise and HDR up to 100 dB. ST commits to supplying the sensors
+for at least 10 years. The 00431 adapter board, for a Raspberry Pi 22-pin FFC
+cable, is available as an option.
+
+The **VB1943** separates color and near-infrared on the sensor. It can send
+a Bayer color image with the infrared removed, a full-resolution infrared
+image, or its native 4 x 4 RGB-IR pattern, so it works with the host's
+existing ISP. Exposure is set separately for the color and infrared pixels,
+and the sensor's 4 contexts can alternate color and infrared frames in one
+stream.
+
+The **VB5943** reaches 93% quantum efficiency at 520 nm and 24% at 940 nm.
+It can split the exposure within each 2 x 2 pixel group for HDR with the
+global shutter, and subsample by 2, 4 or 32 to keep the full field of view
+at a lower resolution.
+
+Tested Platforms
+----------------
+
+The 00447 needs the Cargt device trees for it, whose names end in
+``-cargt``. Its CSI-2 lanes and 24 MHz clock differ from ST's evaluation
+boards for these sensors, so device trees written for those boards give no
+frames with the 00447.
+
+.. list-table::
+   :class: wrap-cells
+   :header-rows: 1
+   :widths: 20 30 50
+
+   * - Module
+     - Board
+     - Status
+   * - VB1943
+     - i.MX 95 00414 on the 00365
+     - **Tested on hardware** on CSI-1 (J21): 2560 x 1984 at 30 fps
+       through the ISP, with no receiver errors, also with a VL53L9CX
+       depth sensor running on CSI-2 at the same time. Image tuning is not
+       calibrated.
+   * - VB1943
+     - STM32MP2 00395-01 on the 00365
+     - **Tested on hardware** with wrynose: 2560 x 1984 and 1280 x 720 at
+       30 fps with no dropped frames. Color comes through the ISP, and the
+       infrared and RGB-IR modes also run at 30 fps. Image tuning is not
+       calibrated. The VD1943 tuning file in the Cargt layer needs a fix
+       before libcamera finds the camera; the fix isn't merged yet.
+   * - VB5943
+     - STM32MP2 00395-02 on the 00365
+     - **Tested on hardware** with scarthgap: 30 fps in camweb with no
+       errors. The wrynose build has the same support, but hasn't been run
+       on a board yet.
+   * - VB5943
+     - i.MX 95 00414 on the 00365
+     - **In development**
+   * - VB1943 and VB5943
+     - i.MX 93, i.MX 8M Plus, STM32N6
+     - **Planned.** On the STM32N6, ST's drivers support the sensors
+       (STSW-VD1943 and STSW-VD5943).
+
+The status terms are explained in :ref:`cameras-supported`.
+
+See :doc:`/core/cameras` for how to select a camera's device tree and
+capture with libcamera and GStreamer.
+
+Specifications
+--------------
+
+.. list-table::
+   :class: wrap-cells
+   :widths: 30 70
+
+   * - Sensor
+     - ST VB1943CAJX or VB5943CAJX, OBGA 10.3 x 8.9 mm, with 3D-stacked
+       backside-illuminated pixels. These docs use ST's sensor names,
+       VD1943 and VD5943.
+   * - Resolution
+     - 2560 x 1984 (5.1 MP), 2.25 µm pixels, 1/2.5" optical format
+       (7.3 mm diagonal)
+   * - Shutter
+     - Global or rolling, chosen frame by frame
+   * - Dynamic range
+     - 62 dB global shutter, 69 dB rolling shutter, up to 100 dB with
+       rolling-shutter HDR (18-bit, compressed to RAW12 or RAW10)
+   * - Output
+     - Global shutter: RAW10 or RAW8. Rolling shutter: RAW12, RAW10 or
+       RAW8. MIPI CSI-2, 2 or 4 lanes, up to 1.5 Gbit/s per lane.
+       Rolling-shutter HDR needs at least 750 Mbit/s per lane.
+   * - Control and sync
+     - I²C up to 1 MHz. The sensor's GPIO0 and GPIO1 drive LEDEN_CAM and
+       MARK on the connector, for an illuminator strobe and frame sync.
+   * - Chief ray angle
+     - Linear microlens shift, 20° at the corners
+   * - Supply
+     - 3.3 V single input; on-board 2.8 V, 1.8 V and 1.15 V regulators;
+       24 MHz clock on board. Sensor power with the rolling shutter at
+       50 fps: about 376 mW (VB1943) or 335 mW (VB5943).
+   * - Lens mount
+     - M12 (S-mount)
+   * - Size
+     - 25 x 25 mm board, 1.2 mm thick; 18.7 mm tall with the M12 holder and
+       no lens. Two Ø2.2 mm (M2) mounting holes.
+   * - Operating temperature
+     - −30 to +85 °C sensor junction
+
+Sensor maximum frame rates with 4 CSI-2 lanes (smaller sizes are cropped
+regions of interest):
+
+.. list-table::
+   :class: wrap-cells
+   :header-rows: 1
+   :widths: 40 30 30
+
+   * - Size
+     - Global shutter
+     - Rolling shutter
+   * - 2560 x 1984 (full)
+     - 100 fps
+     - 50 fps
+   * - 1920 x 1080
+     - 180 fps
+     - 97 fps
+   * - 1280 x 720
+     - 260 fps
+     - 140 fps
+   * - 640 x 480
+     - 360 fps
+     - 200 fps
+   * - 320 x 240
+     - 610 fps
+     - 370 fps
+
+The rate you get depends on the CSI-2 lanes and lane speed of the host.
+
+Choosing a Lens and Filter
+--------------------------
+
+- Cover the 7.3 mm sensor diagonal.
+- Keep the lens's chief ray angle within about 10° of the sensor's for
+  visible light. At 940 nm the sensor is more tolerant.
+- The 2.25 µm pixels put the sensor's Nyquist limit at 222 lp/mm.
+- **VB1943:** use a dual-band filter (visible plus 940 nm), not an IR-cut
+  filter. The sensor removes the infrared from the color image itself.
+- **VB5943:** use a 940 nm band-pass filter for strobed machine vision, or
+  a visible-pass filter where infrared must be rejected.
+
+Connector
+---------
+
+.. include:: connector.rst.inc
+
+On the 00447, PWREN_CAM drives the sensor's reset. LEDEN_CAM and MARK come
+from the sensor's GPIO0 and GPIO1. Each passes through a series diode on
+the module.

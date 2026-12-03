@@ -62,6 +62,39 @@ Carrier Boards
 
     catalog/carrier-boards/index
 
+Camera Modules
+--------------
+
+Cargt camera modules are 25 x 25 mm boards with an M12 lens mount and a
+30-pin board-to-board connector carrying 4-lane MIPI CSI-2. For other
+cameras tested on Cargt boards, see :doc:`cameras`.
+
+.. grid:: 1 2 2 3
+    :gutter: 3
+
+    .. grid-item-card:: 00429 – OS08A20 8 MP Camera
+        :link: /core/catalog/camera-modules/00429-os08a20
+        :link-type: doc
+
+        Color, 3840 x 2160, near-infrared boost
+
+    .. grid-item-card:: 00447 – VB1943 5 MP RGB-IR Camera
+        :link: /core/catalog/camera-modules/00447-vb1943-vb5943
+        :link-type: doc
+
+        Color and near-infrared, global shutter
+
+    .. grid-item-card:: 00447 – VB5943 5 MP Mono Camera
+        :link: /core/catalog/camera-modules/00447-vb1943-vb5943
+        :link-type: doc
+
+        Monochrome to 940 nm, global shutter
+
+.. toctree::
+    :maxdepth: 1
+
+    catalog/camera-modules/index
+
 Displays
 --------
 
