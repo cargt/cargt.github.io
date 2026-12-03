@@ -62,7 +62,7 @@ Tested Platforms
 ----------------
 
 The 00447 needs the Cargt device trees for it, whose names end in
--cargt. Its CSI-2 lanes and 24 MHz clock differ from ST's evaluation
+``-cargt``. Its CSI-2 lanes and 24 MHz clock differ from ST's evaluation
 boards for these sensors, so device trees written for those boards give no
 frames with the 00447.
 
@@ -81,9 +81,12 @@ frames with the 00447.
        depth sensor running on CSI-2 at the same time. Image tuning is not
        calibrated.
    * - VB1943
-     - STM32MP2 00395 on the 00365
-     - **In development:** device trees are written but haven't been run
-       with the 00447.
+     - STM32MP2 00395-01 on the 00365
+     - **Tested on hardware** with wrynose: 2560 x 1984 and 1280 x 720 at
+       30 fps with no dropped frames. Color comes through the ISP, and the
+       infrared and RGB-IR modes also run at 30 fps. Image tuning is not
+       calibrated. The VD1943 tuning file in the Cargt layer needs a fix
+       before libcamera finds the camera; the fix isn't merged yet.
    * - VB5943
      - STM32MP2 00395-02 on the 00365
      - **Tested on hardware** with scarthgap: 30 fps in camweb with no
@@ -93,12 +96,11 @@ frames with the 00447.
      - i.MX 95 00414 on the 00365
      - **In development**
    * - VB1943 and VB5943
-     - i.MX 93, i.MX 8M Plus
-     - **Planned**
+     - i.MX 93, i.MX 8M Plus, STM32N6
+     - **Planned.** On the STM32N6, ST's drivers support the sensors
+       (STSW-VD1943 and STSW-VD5943).
 
-The status terms are explained in :ref:`cameras-supported`. On the
-STM32N6, which Cargt doesn't make a BSP for, ST's own drivers support the
-sensors (STSW-VD1943 and STSW-VD5943).
+The status terms are explained in :ref:`cameras-supported`.
 
 See :doc:`/core/cameras` for how to select a camera's device tree and
 capture with libcamera and GStreamer.

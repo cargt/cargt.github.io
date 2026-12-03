@@ -72,10 +72,13 @@ that board, not the Cargt module.
        evaluation board)
      - 5.1 MP (2560 x 1984), monochrome, global and rolling shutter
      - STM32MP2 00395 on the 00365
-     - **Tested on hardware** (00395-02, scarthgap) with both modules. The
-       00447 ran at 30 fps in camweb with no errors, with the Cargt
-       ``-cargt`` device tree. On wrynose there are no frames yet; see
-       :ref:`cameras-known-issues`.
+     - **Tested on hardware.** With scarthgap on the 00395-02, both
+       modules: the 00447 ran at 30 fps in camweb with no errors, with
+       the Cargt ``-cargt`` device tree. With wrynose on the 00395-01,
+       ST's evaluation board: 2560 x 1984 and 1280 x 720 at 30 fps with no
+       errors, and camweb works, with a kernel built from the Cargt layer;
+       the published wrynose image gives no frames yet (see
+       :ref:`cameras-known-issues`).
    * - Sony IMX335 (ST B-CAMS-IMX module)
      - 5 MP (2592 x 1944), color, rolling shutter
      - STM32MP2 00395 on the 00365
@@ -87,10 +90,16 @@ that board, not the Cargt module.
      - STM32MP2 00395 on the 00365
      - **Tested on hardware** (00395-02). See
        :ref:`stm32mp2-hdmi-input`.
-   * - ST VD1943 (ST's evaluation board)
+   * - ST VD1943 (Cargt :ref:`00447 <cam-00447>` VB1943, and ST's
+       evaluation board)
      - 5.1 MP (2560 x 1984), color and near-infrared (RGB-IR)
      - STM32MP2 00395 on the 00365
-     - **Tested on hardware** (00395-02): color at 1280 x 720 and 30 fps
+     - **Tested on hardware.** The 00447 with wrynose on the 00395-01:
+       2560 x 1984 and 1280 x 720 at 30 fps with no dropped frames, color
+       through the ISP, and the infrared and RGB-IR modes at 30 fps. The
+       Cargt layer's VD1943 tuning file needs a fix, not merged yet,
+       before libcamera finds the camera. ST's evaluation board with
+       scarthgap on the 00395-02: color at 1280 x 720 and 30 fps
        through the STM32MP2 ISP with libcamera 6.2.1, and raw frames at
        2560 x 1984. Image tuning is not calibrated yet.
    * - ST VD66GY
@@ -230,7 +239,8 @@ Known Issues
   as the IMX335 and the VD66GY, are not affected. The meta-st-cargt
   wrynose layer adds the formats (Y8, Y10, Y12 and Y14) with a kernel
   patch as of Nov 30, 2026, and the next published wrynose image will
-  include it. Until then, build the kernel from the layer.
+  include it. Until then, build the kernel from the layer. With that
+  kernel, a VD5943 streams at 30 fps with no errors.
 - **Raw sensors on the i.MX 93 give only one row per frame.** With an
   IMX335, frames arrive at the right size and rate with no receiver
   errors, but only row 0 of each frame has image data. The likely cause

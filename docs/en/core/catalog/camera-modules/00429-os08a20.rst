@@ -49,7 +49,7 @@ Tested Platforms
        runs at 3840 x 2160 and 30 fps.
    * - i.MX 8M Plus 00377 on the 00365
      - **Tested on hardware:** streams through the i.MX 8M Plus ISP and
-       dewarp engine with GStreamer's v4l2src, not libcamera.
+       dewarp engine with GStreamer's ``v4l2src``, not libcamera.
    * - i.MX 93 00363 on the 00365
      - **In development.** The i.MX 93 has one 2-lane CSI-2 receiver, which
        limits the OS08A20 to 1920 x 1080 at 60 fps.
