@@ -7,6 +7,8 @@ SOM Benchmarks
 
 **Applies to:** :bdg-primary:`i.MX 95` :bdg-primary:`i.MX 8M Plus` :bdg-primary:`i.MX 93` :bdg-primary:`i.MX 91` :bdg-primary:`STM32MP2`
 
+.. rst-class:: cargt-wide-page
+
 Which Cargt SOM is fast enough for your product? This page runs the same
 tests on each SOM: CPU, memory, eMMC, boot time, GPU, NPU, Ethernet,
 scheduling latency and web browser speed. Cargt measured every number on its own boards in
