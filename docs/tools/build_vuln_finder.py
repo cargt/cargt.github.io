@@ -58,6 +58,11 @@ BY_VERSION = {"fixed-version", "version-not-in-range", "cpe-stable-backport"}
 NO_NVD_FALLBACK = {"linux_kernel", "linux"}
 
 
+def is_kernel(recipe):
+    """Same rule as the page's isKernel."""
+    return recipe.startswith("linux-") and not recipe.startswith(("linux-firmware", "linux-libc-headers"))
+
+
 def sev_of(score):
     if score is None:
         return "NONE"
@@ -200,7 +205,7 @@ def main():
         sbom, sbom_vex = read_sbom(os.path.join(folder, "sbom.spdx.json"))
         for version, cpes in sbom.values():
             products.update(p for _, p, _ in cpes if p not in NO_NVD_FALLBACK)
-        rows, by_version = [], 0
+        rows, by_version = [], {"kernel": 0, "other": 0}
         for pkg in json.load(open(report_path)).get("package", []):
             name = pkg["name"]
             version = sbom.get(name, (pkg.get("version", ""),))[0]
@@ -209,7 +214,7 @@ def main():
             for issue in pkg.get("issue", []):
                 status, detail = issue.get("status", ""), issue.get("detail", "")
                 if status == "Patched" and detail.split(":")[0] in BY_VERSION:
-                    by_version += 1     # this version is not affected; not listed
+                    by_version["kernel" if is_kernel(name) else "other"] += 1   # not affected; not listed
                     continue
                 score = report_score(issue)
                 rows.append([name, version, issue["id"], status, detail])
@@ -220,8 +225,10 @@ def main():
         with open(os.path.join(args.out, "data", "images", slug + ".json"), "w") as f:
             json.dump({"rows": rows, "by_version": by_version}, f, separators=(",", ":"))
         unpatched = sum(1 for r in rows if r[3] == "Unpatched")
-        images.append(dict(info, slug=slug, unpatched=unpatched, cves=len(rows)))
-        print(f"  {slug}: {len(rows)} CVEs listed, {unpatched} unpatched, {by_version} not affected by version")
+        kind = "development" if "-dev" in info["image"] else "product"
+        images.append(dict(info, slug=slug, kind=kind, unpatched=unpatched, cves=len(rows)))
+        print(f"  {slug}: {len(rows)} CVEs listed, {unpatched} unpatched, "
+              f"{sum(by_version.values())} not affected by version")
 
     kernels = read_kernel_ratings(kernel_dir)
     kernel_cves = set(kernels["cves"]) if kernels else set()
