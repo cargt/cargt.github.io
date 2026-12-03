@@ -19,6 +19,10 @@ every tab on the page.
 Step 1: What You Need
 ---------------------
 
+.. thumbnail:: /_static/images/photos/accessories/carrier-kit-power.jpg
+   :width: 45%
+   :title: A carrier board with its power supply and power lead
+
 - A Cargt SOM fitted to its carrier board, and the carrier's power supply.
 - A USB cable from the carrier's USB device (download) port to your host
   computer, for flashing.

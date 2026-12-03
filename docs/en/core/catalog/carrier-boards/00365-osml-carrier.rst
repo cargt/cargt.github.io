@@ -18,6 +18,11 @@
    :width: 45%
    :title: 00365 OSM-L Carrier Board - bottom
 
+.. thumbnail:: /_static/images/photos/carrier-boards/00365-imx95-top.jpg
+   :group: cb-00365
+   :width: 45%
+   :title: 00365 OSM-L Carrier Board with the i.MX 95 OSM-L SOM mounted
+
 Supported SOMs
 ---------------
 
