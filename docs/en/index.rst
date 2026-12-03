@@ -71,6 +71,7 @@ commands and package sizes.
   core/identify-som
   core/releases
   core/image-finder
+  core/vuln-finder
   core/flashing-troubleshooting
 
 .. toctree::
