@@ -21,6 +21,7 @@ reference images. It is a prototype: the data job below is not in CI yet.
 | File | What it does |
 |---|---|
 | `refresh.sh` | Downloads SBOMs and BUILD-INFO.txt from yocto.cargt.com and runs sbom-cve-check on each, into a work folder. The CVE databases (two git clones, about 10 GB) are kept in `<work>/db` |
+| `rate_kernels.py` | Runs sbom-cve-check once per stable kernel release (5.15, 6.1, 6.6, 6.12, 6.18 lines, newest from kernel.org) and writes the CVEs it rates Unpatched to `<work>/kernels/<version>.txt`. The page checks a kernel in an opened SBOM by its version against these, so a kernel from any BSP is checked. About 20 s per version; a rerun only rates new releases |
 | `template.html` | The page. Styles follow `../image-maps/template.html` |
 | `../build_vuln_finder.py` | Builds `docs/en/_extra/vuln-finder/` (page, per-image reports, `data/index.json`) from the work folder |
 
@@ -31,6 +32,8 @@ python3 -m venv ~/sbom-venv && . ~/sbom-venv/bin/activate
 pip install 'sbom-cve-check[extra]'
 bash docs/tools/vuln-finder/refresh.sh docs/vuln-finder-data \
     wrynose/imx93-cargt-00363-00365/cargt-image-dev
+python3 docs/tools/vuln-finder/rate_kernels.py --db docs/vuln-finder-data/db \
+    --sbom docs/vuln-finder-data/images/wrynose-cargt-image-dev-imx93-cargt-00363-00365/sbom.spdx.json --out docs/vuln-finder-data/kernels
 python3 docs/tools/build_vuln_finder.py
 python3 -m http.server -d docs/en/_extra 8000   # then open /vuln-finder/
 ```

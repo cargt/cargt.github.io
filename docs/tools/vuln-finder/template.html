@@ -244,7 +244,7 @@ sbom-cve-check --sbom-path &lt;image&gt;-&lt;machine&gt;.rootfs.spdx.json \
 
   <footer>
     <p>Example reports: sbom-cve-check __TOOL_VERSION__ (open source, GPL-2.0-or-later, by Bootlin) run on the <span class="mono">*.rootfs.spdx.json</span> of reference images published on <a href="https://yocto.cargt.com/images/" target="_blank" rel="noopener">yocto.cargt.com/images</a>, with the NVD data from <a href="https://github.com/fkie-cad/nvd-json-data-feeds" target="_blank" rel="noopener">fkie-cad/nvd-json-data-feeds</a> and the CVE records from <a href="https://github.com/CVEProject/cvelistV5" target="_blank" rel="noopener">CVEProject/cvelistV5</a>, read __DATA_DATE__.</p>
-    <p>An SBOM you open: each recipe and version that is also in an example report gets that report's list of CVEs. Other recipes are matched by their CPE names against the NVD version ranges for the products in the example images, so a build from another BSP is checked the same way. A kernel version that is not in an example report is listed as not checked; run sbom-cve-check for it. The status then comes from your SBOM: a CVE your build patches or ignores shows as Patched or Ignored, and every other one as Unpatched. Recipes the CVE list does not cover are listed as not checked.</p>
+    <p>An SBOM you open: each recipe and version that is also in an example report gets that report's list of CVEs. Other recipes are matched by their CPE names against the NVD version ranges for the products in the example images, so a build from another BSP is checked the same way. A kernel is checked by its version alone: sbom-cve-check is run on every stable release of the 5.15, 6.1, 6.6, 6.12 and 6.18 kernel lines, and a kernel at another version is listed as not checked. The status then comes from your SBOM: a CVE your build patches or ignores shows as Patched or Ignored, and every other one as Unpatched. Recipes the CVE list does not cover are listed as not checked.</p>
     <p>The example images are development builds; a CVE listed here may not be reachable on a product. Results are the automated output of open source tools and public databases, not a security audit and not Cargt's assessment of any vendor's product.</p>
     <div class="foot-brand"><svg class="mark" viewBox="658 418 280 244" aria-hidden="true"><path class="lm-c" fill-rule="nonzero" d="M 836.72 606.81 L 865.06 655.91 C 866.11 657.72 864.80 660 862.70 660 L 730.43 660 C 729.46 660 728.56 659.48 728.07 658.63 L 697.36 605.45 L 660.36 541.36 C 659.87 540.51 659.87 539.48 660.36 538.63 L 728.07 421.36 C 728.56 420.51 729.46 420 730.43 420 L 862.70 420 C 864.80 420 866.11 422.27 865.06 424.08 L 836.72 473.18 C 836.23 474.02 835.33 474.54 834.35 474.54 L 754.06 474.54 C 753.08 474.54 752.19 475.06 751.70 475.91 C 728.80 515.57 728.80 564.42 751.70 604.08 C 752.19 604.93 753.08 605.45 754.06 605.45 L 834.35 605.45 C 835.33 605.45 836.23 605.97 836.72 606.81"/><path class="lm-arrow" fill-rule="nonzero" d="M 935.92 541.36 L 888.68 623.18 C 887.63 625 885.01 625 883.96 623.18 L 855.61 574.08 C 855.12 573.24 854.23 572.72 853.25 572.72 L 772.96 572.72 C 771.98 572.72 771.08 572.20 770.59 571.36 C 759.39 551.95 759.39 528.04 770.59 508.63 C 771.08 507.79 771.98 507.27 772.96 507.27 L 853.25 507.27 C 854.23 507.27 855.12 506.75 855.61 505.91 L 883.96 456.81 C 885.01 455 887.63 455 888.68 456.81 L 935.92 538.63 C 936.41 539.48 936.41 540.51 935.92 541.36"/></svg><span>Open Source SBOM Vulnerability Finder</span><span class="copy">© 2026 Cargt Inc. All Rights Reserved.</span></div>
   </footer>
@@ -328,20 +328,34 @@ sbom-cve-check --sbom-path &lt;image&gt;-&lt;machine&gt;.rootfs.spdx.json \
   let INDEX = null;
   async function loadIndex() {
     if (INDEX) return INDEX;
-    const r = await fetch('data/index.json');
+    // Both files are fetched for every SBOM, whatever it holds, so the requests say
+    // nothing about its contents.
+    const [r, k] = await Promise.all([fetch('data/index.json'), fetch('data/kernels.json').catch(() => null)]);
     if (!r.ok) throw new Error('could not load the CVE list (' + r.status + ')');
     INDEX = await r.json();
+    INDEX.kernels = k && k.ok ? await k.json() : null;
     return INDEX;
   }
 
+  const kernelLines = k => [...new Set(k.versions.map(v => v.split('.').slice(0, 2).join('.')))].join(', ');
   function checkSbom(sb, idx) {
-    const rows = [], unchecked = [], kernelUnchecked = [];
+    const rows = [], unchecked = [], kernelUnchecked = [], kernelChecked = [];
     let byTool = 0, byNvd = 0;
+    const K = idx.kernels;
     for (const r of sb.recipes) {
       const cands = new Map();
       const key = r.name + '@' + r.version;
       const known = idx.recipes[key];
-      if (known) { byTool++; for (const c of known) cands.set(c, ''); }
+      // A kernel is looked up by its version in the kernel table: what sbom-cve-check
+      // reports for that version, whoever built the kernel.
+      const kv = (r.cpes.find(c => c.product === 'linux_kernel') || {}).version;
+      const kpos = K && kv ? K.versions.indexOf(kv) : -1;
+      if (kpos >= 0) {
+        kernelChecked.push(r.name + ' ' + r.version);
+        for (const [cve, runs] of Object.entries(K.cves))
+          for (let i = 0; i < runs.length; i += 2) if (runs[i] <= kpos && kpos <= runs[i + 1]) { cands.set(cve, ''); break; }
+      }
+      else if (known) { byTool++; for (const c of known) cands.set(c, ''); }
       else {
         let hit = false;
         for (const cpe of r.cpes) {
@@ -350,7 +364,7 @@ sbom-cve-check --sbom-path &lt;image&gt;-&lt;machine&gt;.rootfs.spdx.json \
           for (const e of list) if ((cpe.vendor === '*' || e[0] === cpe.vendor) && inRange(cpe.version, e)) cands.set(e[1], '');
         }
         if (hit) byNvd++;
-        else if (isKernel(r.name)) kernelUnchecked.push(r.name + ' ' + r.version);
+        else if (kv || (isKernel(r.name) && !r.cpes.length)) kernelUnchecked.push(r.name + ' ' + r.version);
         if (!hit && !r.vex.size) { unchecked.push(r.name); continue; }
       }
       for (const [cve, v] of r.vex) if (!cands.has(cve)) cands.set(cve, '');
@@ -359,7 +373,7 @@ sbom-cve-check --sbom-path &lt;image&gt;-&lt;machine&gt;.rootfs.spdx.json \
         rows.push({ recipe: r.name, version: r.version, cve, status: v ? v.status : ign !== undefined || m[3] ? 'Ignored' : 'Unpatched', detail: v ? v.detail : ign || (m[3] ? 'vuln-disputed' : ''), score: m[0] ?? null, sev: m[1] || 'NONE', summary: m[2] || '' });
       }
     }
-    return { rows, unchecked, kernelUnchecked, byTool, byNvd };
+    return { rows, unchecked, kernelUnchecked, kernelChecked, byTool, byNvd };
   }
 
   // ---------- A report written by sbom-cve-check (yocto-cve-check-manifest) ----------
@@ -493,7 +507,8 @@ sbom-cve-check --sbom-path &lt;image&gt;-&lt;machine&gt;.rootfs.spdx.json \
     const notes = [
       ['info', `${plural(sb.recipes.length, 'target recipe')} read from your SBOM (${plural(sb.skipped, 'native, cross-compiler or package-group recipe')} left out). ${fmtInt(res.byTool)} matched a recipe and version in an example report; ${fmtInt(res.byNvd)} were matched by CPE name against NVD version ranges.`],
       vexN ? ['ok', `Your SBOM marks ${plural(vexN, 'CVE')} as patched or not affecting the build, and they are shown that way.`] : ['warn', 'Your SBOM has no patch or ignore statements (SPDX_INCLUDE_VEX is off), so every matching CVE shows as Unpatched, including ones your recipes patch. Set SPDX_INCLUDE_VEX = "current" and rebuild the SBOM.'],
-      ...res.kernelUnchecked.map(k => ['warn', `The kernel (<span class="mono">${esc(k)}</span>) is not a version in the example reports, so its CVEs are not checked here. Run sbom-cve-check on the SBOM; for the kernel it uses the kernel CVE team's data, which is more precise than NVD's.`]),
+      ...res.kernelChecked.map(k => ['info', `The kernel (<span class="mono">${esc(k)}</span>) was checked by its version against what sbom-cve-check reports for that kernel release${idx.kernels ? ` (stable releases of ${esc(kernelLines(idx.kernels))})` : ''}. Without the list of kernel sources your build compiles, every kernel CVE counts, including ones in drivers your board does not build.`]),
+      ...res.kernelUnchecked.map(k => ['warn', `The kernel (<span class="mono">${esc(k)}</span>) is not a version this page has ratings for${idx.kernels ? ` (stable releases of ${esc(kernelLines(idx.kernels))})` : ''}, so its CVEs are not checked here. Run sbom-cve-check on the SBOM.`]),
       ['info', `CVE list read ${esc(idx.data_date)}. CVEs published after that, and recipes the list does not cover, are not shown; run sbom-cve-check for a full check.`],
     ];
     show({ name: sb.name || file.name, meta: `Your SBOM · checked in this browser · ${file.name}`, rows: res.rows, unchecked: res.unchecked, notes });

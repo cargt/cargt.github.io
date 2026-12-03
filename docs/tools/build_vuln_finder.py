@@ -25,6 +25,12 @@ and writes docs/en/_extra/vuln-finder/:
                             rather than the SBOM
                           - cves: score, severity and summary for each CVE, and 1
                             when NVD tags it as disputed
+  data/kernels.json       which kernel versions each CVE leaves unpatched, for every
+                          stable release of the kernel lines in <work>/kernels
+                          (<version>.txt, one CVE per line, written by
+                          vuln-finder/rate_kernels.py): {"versions": [...],
+                          "cves": {"CVE-…": [first, last, first, last, …]}}, the
+                          numbers being indexes into "versions"
 
 Without a work folder the page is not built.
 
@@ -117,13 +123,66 @@ def walk_cpe_matches(nodes):
         yield from walk_cpe_matches(n.get("children", []))
 
 
+def vkey(v):
+    return [int(x) for x in v.split(".")]
+
+
+def read_kernel_ratings(folder):
+    """<folder>/<version>.txt (unpatched CVEs per kernel version) -> the kernels.json
+    structure, or None when there are no ratings."""
+    files = glob.glob(os.path.join(folder, "*.txt"))
+    if not files:
+        print(f"warning: no kernel ratings in {folder}; kernels are checked only "
+              "against the nightly reports", file=sys.stderr)
+        return None
+    versions = sorted((os.path.basename(p)[:-4] for p in files), key=vkey)
+    hits = {}
+    for i, v in enumerate(versions):
+        with open(os.path.join(folder, v + ".txt")) as f:
+            for line in f:
+                if line.strip():
+                    hits.setdefault(line.strip(), []).append(i)
+    cves = {}
+    for cve_id, idx in sorted(hits.items()):
+        runs = [idx[0], idx[0]]
+        for i in idx[1:]:
+            if i == runs[-1] + 1:
+                runs[-1] = i
+            else:
+                runs += [i, i]
+        cves[cve_id] = runs
+    return {"versions": versions, "cves": cves}
+
+
+def cvelist_meta(cvelist_dir, cve_id):
+    """Score, severity and summary from a CVE Project record (cvelistV5)."""
+    _, year, num = cve_id.split("-")
+    path = os.path.join(cvelist_dir, "cves", year, num[:-3] + "xxx", cve_id + ".json")
+    try:
+        with open(path) as f:
+            rec = json.load(f)
+    except OSError:
+        return [None, "NONE", ""]
+    score = None
+    for c in [rec["containers"].get("cna", {})] + rec["containers"].get("adp", []):
+        for m in c.get("metrics", []):
+            for k in ("cvssV4_0", "cvssV3_1", "cvssV3_0", "cvssV2_0"):
+                if k in m and score is None:
+                    score = m[k].get("baseScore")
+    desc = next((d["value"] for d in rec["containers"].get("cna", {}).get("descriptions", [])
+                 if d.get("lang", "").startswith("en")), "")
+    return [score, sev_of(score), short(desc)]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--work", default=os.path.join(DOCS, "vuln-finder-data"))
     parser.add_argument("--nvd", help="fkie-cad/nvd-json-data-feeds checkout (default: <work>/db/nvd-fkie)")
     parser.add_argument("--out", default=os.path.join(DOCS, "en", "_extra", "vuln-finder"))
+    parser.add_argument("--kernels", help="kernel ratings folder (default: <work>/kernels)")
     args = parser.parse_args()
     nvd_dir = args.nvd or os.path.join(args.work, "db", "nvd-fkie")
+    kernel_dir = args.kernels or os.path.join(args.work, "kernels")
 
     shutil.rmtree(args.out, ignore_errors=True)
     image_dirs = sorted(glob.glob(os.path.join(args.work, "images", "*", "report.json")))
@@ -164,6 +223,9 @@ def main():
         images.append(dict(info, slug=slug, unpatched=unpatched, cves=len(rows)))
         print(f"  {slug}: {len(rows)} CVEs listed, {unpatched} unpatched, {by_version} not affected by version")
 
+    kernels = read_kernel_ratings(kernel_dir)
+    kernel_cves = set(kernels["cves"]) if kernels else set()
+
     # NVD version ranges for every product seen in a nightly SBOM.
     by_product, seen, nvd_used = {}, set(), 0
     for path in glob.iglob(os.path.join(nvd_dir, "CVE-*", "*", "CVE-*.json")):
@@ -171,6 +233,8 @@ def main():
             cve = json.load(f)
         if cve.get("vulnStatus") == "Rejected":
             continue
+        if cve["id"] in kernel_cves and cve["id"] not in cves:
+            cves[cve["id"]] = nvd_meta(cve)
         hits = []
         for conf in cve.get("configurations", []):
             for m in walk_cpe_matches(conf.get("nodes", [])):
@@ -194,6 +258,14 @@ def main():
                 if (product, *entry) not in seen:
                     seen.add((product, *entry))
                     by_product.setdefault(product, []).append(entry)
+
+    # Kernel CVEs NVD has no record of yet: take what the CVE record says.
+    for cve_id in kernel_cves - set(cves):
+        cves[cve_id] = cvelist_meta(os.path.join(args.work, "db", "cvelist"), cve_id)
+    if kernels:
+        with open(os.path.join(args.out, "data", "kernels.json"), "w") as f:
+            json.dump(kernels, f, separators=(",", ":"))
+        print(f"  kernels: {len(kernels['versions'])} versions, {len(kernel_cves)} CVEs")
 
     index = {"data_date": data_info["data_date"],
              "recipes": {k: sorted(v) for k, v in sorted(recipe_cves.items())},
