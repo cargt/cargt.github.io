@@ -52,10 +52,10 @@ that board, not the Cargt module.
    * - OmniVision OS08A20 (Cargt :ref:`00429 <cam-00429>`)
      - 8 MP (3840 x 2160), color, rolling shutter, HDR
      - i.MX 95 00414 on the 00365
-     - **Supported** on CSI-1, CSI-2, or both at once. One camera
-       streamed 1920 x 1080 at 60 fps for 10 hours, and two cameras
-       together streamed 1920 x 1080 at 60 fps each for 16 hours, with no
-       dropped frames. With two cameras, one process must open both (for
+     - **Supported** on CSI-1, CSI-2, or both at once. On the published
+       wrynose image, two cameras together streamed 1920 x 1080 at 60 fps
+       each for 17 hours with no dropped frames and no CSI-2 errors. With
+       two cameras, one process must open both (for
        example ``cam -c 1 -c 2``); a second process can't open the other
        camera.
    * - OmniVision OS08A20
