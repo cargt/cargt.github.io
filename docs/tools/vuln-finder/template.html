@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vulnerability Finder — Cargt Developer Documentation</title>
+<meta name="description" content="Known vulnerabilities (CVEs) in Cargt Yocto images: reports for the nightly builds, and a private in-browser check of the SBOM from your own build.">
+<link rel="icon" href="../_static/favicon.ico">
+<style>
+@font-face { font-family: "Manrope"; src: url("../_static/fonts/Manrope-Variable.woff2") format("woff2-variations"), url("../_static/fonts/Manrope-Variable.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+/* Layout and colors follow the Image Finder (../image-maps/template.html) and the Cargt Brand Guidelines (May 2026). Severity colors: critical red, high orange, medium amber, low Emerald. */
+:root {
+  --bg: #F7F9FA; --surface: #FFFFFF; --ink: #13100E; --muted: #5A6067; --faint: #7D838A;
+  --rule: #E1E4E7; --rule-strong: #C4C8CD; --edge: #9FA4AA;
+  --heading: #004437; --band: #004437; --band-ink: #FFFFFF; --band-muted: #BFE8D6; --band-rule: rgba(38, 255, 145, .32);
+  --accent: #2424FF; --accent-soft: #ECECFF; --accent-ink: #2424FF;
+  --sel-fill: #E3FAEF; --sel-stroke: #004437;
+  --data: #00AC69; --shared-bar: #9FA4AA;
+  --own-1: #7FE6B9; --own-2: #A7F0CF; --own-3: #CBF7E2; --own-4: #E4FBF0; --own-ink: #00332A;
+  --shr-1: #C9CDD2; --shr-2: #D8DBDF; --shr-3: #E5E7EA; --shr-4: #F0F2F4; --shr-ink: #1F2328;
+  --tip-bg: #004437; --tip-ink: #FFFFFF;
+  --good: #00AC69; --warning: #F2A900; --critical: #D03B3B;
+  --lm-c: #004437; --lm-arrow: #00AC69; --lm-word: #13100E;
+  --font-display: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0A1814; --surface: #0F221C; --ink: #EEF3F1; --muted: #A7B5AF; --faint: #7E8C86;
+    --rule: #1C342D; --rule-strong: #2B4840; --edge: #4E6660;
+    --heading: #F0FAF5; --band: #004437; --band-ink: #FFFFFF; --band-muted: #BFE8D6; --band-rule: rgba(38, 255, 145, .32);
+    --accent: #8E8EFF; --accent-soft: #1D1D52; --accent-ink: #ABABFF;
+    --sel-fill: #0E3A2E; --sel-stroke: #26FF91;
+    --data: #26FF91; --shared-bar: #7C838A;
+    --own-1: #0E7A55; --own-2: #0B6447; --own-3: #08523B; --own-4: #06422F; --own-ink: #E8FFF4;
+    --shr-1: #4A5258; --shr-2: #40474D; --shr-3: #363C42; --shr-4: #2D3237; --shr-ink: #E6E9EC;
+    --tip-bg: #E6F7EF; --tip-ink: #00261E;
+    --lm-c: #FFFFFF; --lm-arrow: #26FF91; --lm-word: #FFFFFF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0A1814; --surface: #0F221C; --ink: #EEF3F1; --muted: #A7B5AF; --faint: #7E8C86;
+  --rule: #1C342D; --rule-strong: #2B4840; --edge: #4E6660;
+  --heading: #F0FAF5; --band: #004437; --band-ink: #FFFFFF; --band-muted: #BFE8D6; --band-rule: rgba(38, 255, 145, .32);
+  --accent: #8E8EFF; --accent-soft: #1D1D52; --accent-ink: #ABABFF;
+  --sel-fill: #0E3A2E; --sel-stroke: #26FF91;
+  --data: #26FF91; --shared-bar: #7C838A;
+  --own-1: #0E7A55; --own-2: #0B6447; --own-3: #08523B; --own-4: #06422F; --own-ink: #E8FFF4;
+  --shr-1: #4A5258; --shr-2: #40474D; --shr-3: #363C42; --shr-4: #2D3237; --shr-ink: #E6E9EC;
+  --tip-bg: #E6F7EF; --tip-ink: #00261E;
+  --lm-c: #FFFFFF; --lm-arrow: #26FF91; --lm-word: #FFFFFF;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15.5px/1.55 var(--font-body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--band); }
+.page { max-width: 1120px; margin: 0 auto; padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 44px; }
+.mono { font-family: var(--font-mono); }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0; }
+h1 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.05; font-weight: 400; }
+h2 { font-size: 26px; line-height: 1.15; color: var(--heading); }
+.section-head h2::after { content: ""; display: block; width: 44px; height: 3px; margin-top: 10px; background: var(--data); border-radius: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { font: inherit; color: inherit; }
+
+.band { background: var(--band); color: var(--band-ink); }
+.band-inner { max-width: 1120px; margin: 0 auto; padding-block: 22px 26px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; }
+.band-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding-bottom: 14px; border-bottom: 1px solid var(--band-rule); }
+.band .logo { height: 34px; width: auto; display: block; }
+.band .logo .lm-c, .band .logo .lm-word { fill: #FFFFFF; }
+.band .logo .lm-arrow { fill: #26FF91; }
+.band .eyebrow { color: var(--band-muted); }
+.band .docs-link { color: var(--band-ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+.band .docs-link::before { content: "← "; color: var(--data); }
+.band .docs-link:hover { text-decoration: underline; }
+.band h1 { color: var(--band-ink); margin-top: 6px; }
+.band .lead { color: var(--band-muted); max-width: 76ch; }
+.band .figures dd { color: var(--band-ink); font-weight: 600; }
+.band .figures dt { color: var(--band-muted); }
+.band .field label { color: var(--band-muted); }
+.band select.pick { background: #FFFFFF; color: #13100E; border-color: transparent; }
+.band select.pick:focus-visible { outline: 2px solid #26FF91; outline-offset: 2px; }
+.logo .lm-c, .mark .lm-c { fill: var(--lm-c); } .logo .lm-arrow, .mark .lm-arrow { fill: var(--lm-arrow); } .logo .lm-word { fill: var(--lm-word); }
+.eyebrow { font: 500 12.5px/1.4 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.lead { margin: 0; max-width: 72ch; color: var(--muted); }
+.figures { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 0; }
+.figures div { display: flex; flex-direction: column-reverse; gap: 2px; }
+.figures dt { font-size: 12.5px; color: var(--muted); }
+.figures dd { margin: 0; font: 600 28px/1.05 var(--font-display); font-variant-numeric: tabular-nums; color: var(--heading); }
+
+section { display: grid; gap: 14px; min-width: 0; }
+.section-head { display: grid; gap: 6px; }
+.section-head p { margin: 0; color: var(--muted); max-width: 74ch; }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; min-width: 0; }
+
+/* Status pills: always a dot plus words */
+/* ---- Vulnerability Finder additions (shared tokens and band styles above come from the Image Finder) ---- */
+.page { grid-template-columns: minmax(0, 1fr); }
+.note .mono, .section-head .mono { overflow-wrap: anywhere; }
+@media (max-width: 640px) { .vt .sum { min-width: 18em; } }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--rule-strong); border-radius: 99px; font-size: 12px; line-height: 1.5; white-space: nowrap; color: var(--ink); }
+.pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--faint)); flex: none; }
+.pill.ok { --dot: var(--good); } .pill.warn { --dot: var(--warning); } .pill.bad { --dot: var(--critical); } .pill.info { --dot: var(--edge); }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 16px; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field label, .lbl { font: 600 12px var(--font-body); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+select.pick { width: 100%; min-width: 0; max-width: 100%; font: 14px var(--font-mono); padding: 8px 10px; border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.btn { font: 500 13.5px var(--font-body); padding: 8px 12px; border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+.search { flex: 1 1 240px; min-width: 0; font: 14px var(--font-mono); padding: 8px 12px; border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.search::placeholder { color: var(--faint); }
+.band .mode { display: flex; flex-wrap: wrap; gap: 8px; }
+.band .mode button { font: 600 14px var(--font-body); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--band-rule); background: transparent; color: var(--band-ink); cursor: pointer; }
+.band .mode button[aria-pressed="true"] { background: #FFFFFF; color: #004437; border-color: #FFFFFF; }
+.band select.pick { background: #FFFFFF; color: #13100E; border-color: transparent; }
+
+.drop { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 28px 16px; border: 2px dashed var(--rule-strong); border-radius: 10px; background: var(--surface); cursor: pointer; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop b { font: 600 17px var(--font-body); color: var(--heading); }
+.drop span { font-size: 13.5px; color: var(--muted); max-width: 70ch; }
+.privacy { display: flex; gap: 10px; align-items: baseline; margin: 0; font-size: 13.5px; color: var(--muted); }
+.status-line { min-height: 1.3em; margin: 0; font-size: 13.5px; color: var(--muted); }
+.status-line.err { color: var(--critical); }
+
+.pick-band { display: grid; gap: 14px; padding: 20px; background: var(--surface); border: 1px solid var(--rule); border-top: 3px solid var(--data); border-radius: 10px; }
+.cur-name { font: 600 clamp(18px, 2.4vw, 24px)/1.2 var(--font-mono); overflow-wrap: anywhere; margin: 0; color: var(--heading); }
+.notes { display: grid; gap: 6px; }
+.note { display: flex; gap: 10px; align-items: baseline; margin: 0; font-size: 13.5px; color: var(--muted); max-width: 92ch; }
+.note .pill { flex: none; }
+.note a, .section-head a, footer a, .cmd-note a { color: var(--accent-ink); }
+
+.sev-bars { display: grid; gap: 6px; }
+.sev-row { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 4em; gap: 12px; align-items: center; font-size: 13.5px; }
+.sev-row .track { height: 14px; border-radius: 0 4px 4px 0; background: var(--rule); overflow: hidden; }
+.sev-row .bar { height: 100%; border-radius: 0 4px 4px 0; }
+.sev-row .val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.sev-CRITICAL { background: var(--critical); } .sev-HIGH { background: #E5702A; } .sev-MEDIUM { background: var(--warning); } .sev-LOW { background: var(--data); } .sev-NONE { background: var(--edge); }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toolbar select.pick { width: auto; flex: 0 1 auto; font-family: var(--font-body); }
+.tcount { font-size: 13px; color: var(--muted); }
+.table-wrap { overflow: auto; max-height: 640px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+.vt { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.vt th, .vt td { padding: 7px 10px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.vt th { position: sticky; top: 0; z-index: 1; background: var(--surface); white-space: nowrap; }
+.vt th button { border: 0; background: none; padding: 0; font: 600 12px var(--font-body); color: var(--muted); cursor: pointer; }
+.vt th[aria-sort] button { color: var(--ink); }
+.vt td.nw { white-space: nowrap; }
+.vt td.mono a { color: var(--accent-ink); text-decoration: none; }
+.vt td.mono a:hover { text-decoration: underline; }
+.vt .sum { color: var(--muted); max-width: 60ch; }
+.vt .detail { display: block; font-size: 12px; color: var(--faint); }
+.score { display: inline-block; min-width: 3.2em; padding: 1px 6px; border-radius: 5px; color: #FFFFFF; font-weight: 600; text-align: center; }
+.score.sev-MEDIUM { color: #13100E; } .score.sev-NONE { background: var(--rule-strong); color: var(--ink); }
+.unchecked { font: 12.5px var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.cmd { border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); min-width: 0; }
+.cmd pre { margin: 0; padding: 10px 12px; overflow-x: auto; font: 12.5px/1.6 var(--font-mono); color: var(--ink); }
+details.more > summary { cursor: pointer; font: 600 14px var(--font-body); padding: 4px 0; color: var(--heading); }
+.hidden { display: none !important; }
+
+footer { font-size: 12.5px; color: var(--muted); display: grid; gap: 6px; padding-top: 16px; border-top: 1px solid var(--rule); }
+footer p { max-width: 88ch; margin: 0; }
+.foot-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); color: var(--muted); }
+.foot-brand .mark { height: 26px; width: auto; }
+.foot-brand .copy { margin-left: auto; }
+</style>
+
+<header class="band">
+  <div class="band-inner">
+    <div class="band-top"><svg class="logo" viewBox="658 418 1040 244" role="img" aria-label="Cargt"><path class="lm-c" fill-rule="nonzero" d="M 836.72 606.81 L 865.06 655.91 C 866.11 657.72 864.80 660 862.70 660 L 730.43 660 C 729.46 660 728.56 659.48 728.07 658.63 L 697.36 605.45 L 660.36 541.36 C 659.87 540.51 659.87 539.48 660.36 538.63 L 728.07 421.36 C 728.56 420.51 729.46 420 730.43 420 L 862.70 420 C 864.80 420 866.11 422.27 865.06 424.08 L 836.72 473.18 C 836.23 474.02 835.33 474.54 834.35 474.54 L 754.06 474.54 C 753.08 474.54 752.19 475.06 751.70 475.91 C 728.80 515.57 728.80 564.42 751.70 604.08 C 752.19 604.93 753.08 605.45 754.06 605.45 L 834.35 605.45 C 835.33 605.45 836.23 605.97 836.72 606.81"/><path class="lm-arrow" fill-rule="nonzero" d="M 935.92 541.36 L 888.68 623.18 C 887.63 625 885.01 625 883.96 623.18 L 855.61 574.08 C 855.12 573.24 854.23 572.72 853.25 572.72 L 772.96 572.72 C 771.98 572.72 771.08 572.20 770.59 571.36 C 759.39 551.95 759.39 528.04 770.59 508.63 C 771.08 507.79 771.98 507.27 772.96 507.27 L 853.25 507.27 C 854.23 507.27 855.12 506.75 855.61 505.91 L 883.96 456.81 C 885.01 455 887.63 455 888.68 456.81 L 935.92 538.63 C 936.41 539.48 936.41 540.51 935.92 541.36"/><path class="lm-word" fill-rule="nonzero" d="M 1154.47 515.45 L 1154.47 496.36 C 1154.47 484.31 1144.70 474.54 1132.65 474.54 L 1045.38 474.54 C 1033.33 474.54 1023.56 484.31 1023.56 496.36 L 1023.56 583.63 C 1023.56 595.68 1033.33 605.45 1045.38 605.45 L 1132.65 605.45 C 1144.70 605.45 1154.47 595.68 1154.47 583.63 L 1154.47 564.54 C 1154.47 563.03 1153.25 561.81 1151.74 561.81 L 1129.92 561.81 C 1128.42 561.81 1127.19 563.03 1127.19 564.54 L 1127.19 578.17 C 1127.19 581.19 1124.75 583.63 1121.74 583.63 L 1056.29 583.63 C 1053.27 583.63 1050.83 581.19 1050.83 578.17 L 1050.83 501.81 C 1050.83 498.80 1053.27 496.36 1056.29 496.36 L 1121.74 496.36 C 1124.75 496.36 1127.19 498.80 1127.19 501.81 L 1127.19 515.45 C 1127.19 516.96 1128.42 518.17 1129.92 518.17 L 1151.74 518.17 C 1153.25 518.17 1154.47 516.96 1154.47 515.45 M 1203.56 556.36 L 1203.56 578.17 C 1203.56 581.19 1206.00 583.63 1209.01 583.63 L 1279.92 583.63 L 1279.92 589.08 C 1279.92 598.12 1272.60 605.45 1263.56 605.45 L 1198.10 605.45 C 1186.05 605.45 1176.29 595.68 1176.29 583.63 L 1176.29 550.91 C 1176.29 538.85 1186.05 529.08 1198.10 529.08 L 1279.92 529.08 L 1279.92 550.91 L 1209.01 550.91 C 1206.00 550.91 1203.56 553.35 1203.56 556.36 M 1318.10 586.36 L 1318.10 602.72 C 1318.10 604.23 1316.88 605.45 1315.38 605.45 L 1296.28 605.45 C 1287.25 605.45 1279.92 598.12 1279.92 589.08 L 1279.92 501.81 C 1279.92 498.80 1277.48 496.36 1274.47 496.36 L 1214.47 496.36 C 1211.46 496.36 1209.01 498.80 1209.01 501.81 L 1209.01 510 C 1209.01 511.50 1207.79 512.72 1206.28 512.72 L 1184.47 512.72 C 1182.96 512.72 1181.74 511.50 1181.74 510 L 1181.74 496.36 C 1181.74 484.31 1191.51 474.54 1203.56 474.54 L 1285.38 474.54 C 1297.43 474.54 1307.19 484.31 1307.19 496.36 L 1307.19 580.91 C 1307.19 582.41 1308.42 583.63 1309.92 583.63 L 1315.38 583.63 C 1316.88 583.63 1318.10 584.85 1318.10 586.36 M 1361.74 477.27 L 1361.74 602.72 C 1361.74 604.23 1360.52 605.45 1359.01 605.45 L 1337.19 605.45 C 1335.69 605.45 1334.47 604.23 1334.47 602.72 L 1334.47 477.27 C 1334.47 475.76 1335.69 474.54 1337.19 474.54 L 1359.01 474.54 C 1360.52 474.54 1361.74 475.76 1361.74 477.27 M 1416.28 477.27 L 1416.28 493.63 C 1416.28 495.14 1415.07 496.36 1413.56 496.36 L 1361.74 496.36 C 1361.74 484.31 1371.51 474.54 1383.56 474.54 L 1413.56 474.54 C 1415.07 474.54 1416.28 475.76 1416.28 477.27 M 1361.74 496.36 L 1378.10 496.36 C 1373.59 496.36 1369.49 498.19 1366.53 501.15 C 1363.57 504.11 1361.74 508.21 1361.74 512.72 Z M 1361.74 496.36 M 1279.92 583.63 L 1263.56 583.63 C 1268.07 583.63 1272.17 581.80 1275.13 578.84 C 1278.09 575.88 1279.92 571.78 1279.92 567.27 Z M 1279.92 583.63 M 1536.28 583.63 L 1519.92 583.63 C 1524.44 583.63 1528.53 581.80 1531.5 578.84 C 1534.45 575.88 1536.28 571.78 1536.28 567.27 Z M 1536.28 583.63 M 1536.28 496.36 L 1519.92 496.36 C 1524.44 496.36 1528.53 498.19 1531.5 501.15 C 1534.45 504.11 1536.28 508.21 1536.28 512.72 Z M 1536.28 496.36 M 1563.56 477.27 L 1563.56 638.17 C 1563.56 650.23 1553.79 660 1541.74 660 L 1459.92 660 C 1447.87 660 1438.10 650.23 1438.10 638.17 L 1438.10 624.54 C 1438.10 623.03 1439.33 621.81 1440.83 621.81 L 1462.65 621.81 C 1464.16 621.81 1465.38 623.03 1465.38 624.54 L 1465.38 632.72 C 1465.38 635.73 1467.82 638.17 1470.83 638.17 L 1530.83 638.17 C 1533.84 638.17 1536.29 635.73 1536.29 632.72 L 1536.29 477.27 C 1536.29 475.76 1537.51 474.54 1539.01 474.54 L 1560.83 474.54 C 1562.34 474.54 1563.56 475.76 1563.56 477.27 M 1459.92 501.81 L 1459.92 578.17 C 1459.92 581.19 1462.37 583.63 1465.38 583.63 L 1536.29 583.63 L 1536.29 589.08 C 1536.29 598.12 1528.96 605.45 1519.92 605.45 L 1454.47 605.45 C 1442.42 605.45 1432.65 595.68 1432.65 583.63 L 1432.65 496.36 C 1432.65 484.31 1442.42 474.54 1454.47 474.54 L 1519.92 474.54 C 1528.96 474.54 1536.29 481.87 1536.29 490.91 L 1536.29 496.36 L 1465.38 496.36 C 1462.37 496.36 1459.92 498.80 1459.92 501.81 M 1661.74 586.36 L 1661.74 602.72 C 1661.74 604.23 1660.52 605.45 1659.01 605.45 L 1618.10 605.45 C 1606.05 605.45 1596.28 595.68 1596.28 583.63 L 1596.28 496.36 L 1582.65 496.36 C 1581.14 496.36 1579.92 495.14 1579.92 493.63 L 1579.92 477.27 C 1579.92 475.76 1581.14 474.54 1582.65 474.54 L 1596.28 474.54 L 1596.28 444.54 C 1596.28 443.03 1597.51 441.81 1599.01 441.81 L 1620.83 441.81 C 1622.34 441.81 1623.56 443.03 1623.56 444.54 L 1623.56 474.54 L 1653.56 474.54 C 1655.07 474.54 1656.28 475.76 1656.28 477.27 L 1656.28 493.63 C 1656.28 495.14 1655.07 496.36 1653.56 496.36 L 1623.56 496.36 L 1623.56 578.17 C 1623.56 581.19 1626.00 583.63 1629.01 583.63 L 1659.01 583.63 C 1660.52 583.63 1661.74 584.85 1661.74 586.36 M 1686.25 588.93 C 1681.55 588.93 1678.10 592.49 1678.10 597.19 C 1678.10 601.90 1681.55 605.45 1686.25 605.45 C 1690.95 605.45 1694.40 601.90 1694.40 597.19 C 1694.40 592.49 1690.95 588.93 1686.25 588.93 M 1686.25 604.19 C 1682.23 604.19 1679.37 601.21 1679.37 597.19 C 1679.37 593.18 1682.23 590.19 1686.25 590.19 C 1690.26 590.19 1693.13 593.18 1693.13 597.19 C 1693.13 601.21 1690.26 604.19 1686.25 604.19 M 1689.81 595.70 C 1689.81 594.09 1688.55 592.83 1686.71 592.83 L 1683.04 592.83 L 1683.04 601.44 L 1684.30 601.44 L 1684.30 598.45 L 1685.45 598.45 L 1688.43 601.44 L 1690.03 601.44 L 1687.05 598.45 C 1688.66 598.34 1689.81 597.19 1689.81 595.70 M 1684.30 597.19 L 1684.30 594.09 L 1686.71 594.09 C 1687.85 594.09 1688.55 594.78 1688.55 595.70 C 1688.55 596.62 1687.97 597.19 1686.71 597.19 Z M 1684.30 597.19"/></svg><a class="docs-link" href="../index.html">Cargt Developer Documentation</a></div>
+    <div class="eyebrow">CVE data read __DATA_DATE__ · checked with sbom-cve-check __TOOL_VERSION__</div>
+    <h1>Vulnerability Finder</h1>
+    <p class="lead">The known vulnerabilities (CVEs) in a Cargt Yocto image. Pick a nightly image to see its report, or open the SPDX SBOM from your own build. Your SBOM is read in this browser and is not uploaded.</p>
+    <div class="mode" role="group" aria-label="What to check">
+      <button type="button" id="mode-pub" aria-pressed="true">Nightly images</button>
+      <button type="button" id="mode-own" aria-pressed="false">Your build's SBOM</button>
+    </div>
+    <div class="pick-grid" id="pub-pick">
+      <div class="field"><label for="pick">Image</label><select id="pick" class="pick"></select></div>
+    </div>
+  </div>
+</header>
+<div class="page">
+
+  <section id="own" class="hidden" aria-labelledby="own-h">
+    <div class="section-head"><h2 id="own-h">Check your build</h2>
+      <p>Open the image SBOM from your build's <span class="mono">tmp/deploy/images/&lt;machine&gt;/</span> folder: <span class="mono">&lt;image&gt;-&lt;machine&gt;.rootfs.spdx.json</span> (SPDX 3.0, the default from Yocto 5.1 on). You can also open a report that sbom-cve-check wrote (<span class="mono">*.sbom-cve-check.yocto.json</span>).</p></div>
+    <label class="drop" id="drop" for="file">
+      <b>Drop an SBOM here, or click to choose a file</b>
+      <span><span class="mono">.spdx.json</span> or <span class="mono">.sbom-cve-check.yocto.json</span>. A compressed <span class="mono">.spdx.tar.zst</span> must be extracted first.</span>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </label>
+    <p class="privacy"><span class="pill ok">Private</span>The file is read and checked in this browser. Nothing from it is sent anywhere. The only download is the CVE list from dev.cargt.com, which is the same for everyone.</p>
+    <p class="status-line" id="own-status" role="status"></p>
+  </section>
+
+  <section id="result" class="hidden" aria-labelledby="cur-name">
+    <div class="pick-band">
+      <div class="eyebrow" id="cur-meta"></div>
+      <p class="cur-name" id="cur-name"></p>
+      <dl class="figures" id="figures"></dl>
+      <div class="sev-bars" id="sev-bars"></div>
+      <div class="notes" id="notes"></div>
+    </div>
+  </section>
+
+  <section id="list" class="hidden" aria-labelledby="list-h">
+    <div class="section-head"><h2 id="list-h">Vulnerabilities</h2>
+      <p><b>Unpatched</b>: the recipe's version is affected and the build has no fix for it. <b>Patched</b>: the build applies a patch for it. CVEs already fixed in the version the build uses are not listed. <b>Ignored</b>: marked as not affecting this build, with the reason. Scores are CVSS base scores from NVD.</p></div>
+    <div class="toolbar">
+      <select class="pick" id="f-status" aria-label="Status"><option value="Unpatched">Unpatched</option><option value="Patched">Patched</option><option value="Ignored">Ignored</option><option value="">All statuses</option></select>
+      <select class="pick" id="f-sev" aria-label="Severity"><option value="">All severities</option><option value="CRITICAL">Critical</option><option value="HIGH">High and above</option><option value="MEDIUM">Medium and above</option><option value="LOW">Low and above</option></select>
+      <select class="pick" id="f-kernel" aria-label="Kernel"><option value="">All recipes</option><option value="nokernel">Leave out the kernel</option><option value="kernel">Kernel only</option></select>
+      <input class="search" id="f-q" type="search" placeholder="Search recipe, CVE or text" aria-label="Search">
+      <button class="btn" type="button" id="csv">Download CSV</button>
+    </div>
+    <p class="tcount" id="tcount"></p>
+    <div class="table-wrap"><table class="vt">
+      <thead><tr><th data-k="recipe"><button type="button">Recipe</button></th><th data-k="version"><button type="button">Version</button></th><th data-k="cve"><button type="button">CVE</button></th><th data-k="score" aria-sort="descending"><button type="button">Score</button></th><th data-k="status"><button type="button">Status</button></th><th>Summary</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <details class="more" id="unchecked-box"><summary id="unchecked-h">Recipes not checked</summary>
+      <p class="note">These recipes have no CPE name in the SBOM, or their product and version are not in the CVE list this page loads. Run sbom-cve-check on the SBOM to check them.</p>
+      <p class="unchecked" id="unchecked"></p></details>
+  </section>
+
+  <section id="howto" aria-labelledby="howto-h">
+    <div class="section-head"><h2 id="howto-h">Run the full check yourself</h2>
+      <p>This page uses the CVE data from its last refresh. For a release you ship, run <a href="https://github.com/bootlin/sbom-cve-check" target="_blank" rel="noopener">sbom-cve-check</a> on your build's SBOM with fresh data. Keep the SBOM of every release, and re-run the check when new CVEs are published, without rebuilding.</p></div>
+    <div class="cmd"><pre>python3 -m venv ~/sbom-venv &amp;&amp; . ~/sbom-venv/bin/activate
+pip install 'sbom-cve-check[extra]'
+cd tmp/deploy/images/&lt;machine&gt;
+sbom-cve-check --sbom-path &lt;image&gt;-&lt;machine&gt;.rootfs.spdx.json \
+    --export-type yocto-cve-check-manifest --export-path cve-report.json</pre></div>
+    <p class="note">On Wrynose, <span class="mono">OE_FRAGMENTS += "core/yocto/sbom-cve-check"</span> runs it at the end of every image build. To mark a CVE as patched or not applicable, add a patch with a <span class="mono">CVE:</span> tag, or set <span class="mono">CVE_STATUS[CVE-…]</span> in the recipe; both go into the SBOM.</p>
+  </section>
+
+  <footer>
+    <p>Nightly reports: sbom-cve-check __TOOL_VERSION__ run on each image's <span class="mono">*.rootfs.spdx.json</span> from <a href="https://yocto.cargt.com/images/" target="_blank" rel="noopener">yocto.cargt.com/images</a>, with the NVD data from <a href="https://github.com/fkie-cad/nvd-json-data-feeds" target="_blank" rel="noopener">fkie-cad/nvd-json-data-feeds</a> and the CVE records from <a href="https://github.com/CVEProject/cvelistV5" target="_blank" rel="noopener">CVEProject/cvelistV5</a>, read __DATA_DATE__.</p>
+    <p>Your SBOM: each recipe and version that is also in a nightly report gets that report's list of CVEs. Other recipes are matched by their CPE names against the NVD version ranges for the products in the nightly images. The status then comes from your SBOM: a CVE your build patches or ignores shows as Patched or Ignored, and every other one as Unpatched. Recipes the CVE list does not cover are listed as not checked.</p>
+    <p>These are development builds; a CVE listed here may not be reachable on your product. This page is not a security audit.</p>
+    <div class="foot-brand"><svg class="mark" viewBox="658 418 280 244" aria-hidden="true"><path class="lm-c" fill-rule="nonzero" d="M 836.72 606.81 L 865.06 655.91 C 866.11 657.72 864.80 660 862.70 660 L 730.43 660 C 729.46 660 728.56 659.48 728.07 658.63 L 697.36 605.45 L 660.36 541.36 C 659.87 540.51 659.87 539.48 660.36 538.63 L 728.07 421.36 C 728.56 420.51 729.46 420 730.43 420 L 862.70 420 C 864.80 420 866.11 422.27 865.06 424.08 L 836.72 473.18 C 836.23 474.02 835.33 474.54 834.35 474.54 L 754.06 474.54 C 753.08 474.54 752.19 475.06 751.70 475.91 C 728.80 515.57 728.80 564.42 751.70 604.08 C 752.19 604.93 753.08 605.45 754.06 605.45 L 834.35 605.45 C 835.33 605.45 836.23 605.97 836.72 606.81"/><path class="lm-arrow" fill-rule="nonzero" d="M 935.92 541.36 L 888.68 623.18 C 887.63 625 885.01 625 883.96 623.18 L 855.61 574.08 C 855.12 573.24 854.23 572.72 853.25 572.72 L 772.96 572.72 C 771.98 572.72 771.08 572.20 770.59 571.36 C 759.39 551.95 759.39 528.04 770.59 508.63 C 771.08 507.79 771.98 507.27 772.96 507.27 L 853.25 507.27 C 854.23 507.27 855.12 506.75 855.61 505.91 L 883.96 456.81 C 885.01 455 887.63 455 888.68 456.81 L 935.92 538.63 C 936.41 539.48 936.41 540.51 935.92 541.36"/></svg><span>Vulnerability Finder</span><span class="copy">© 2026 Cargt Inc. All Rights Reserved.</span></div>
+  </footer>
+</div>
+
+<script id="meta" type="application/json">__META__</script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtInt = n => n.toLocaleString('en-US');
+  const plural = (n, w) => fmtInt(n) + ' ' + w + (n === 1 ? '' : 's');
+  const META = JSON.parse($('#meta').textContent);
+  const SEVS = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE'];
+  const SEV_LABEL = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low', NONE: 'No score' };
+  const STATUS_RANK = { Unpatched: 0, Patched: 1, Ignored: 2 };
+  const isKernel = r => /^linux-/.test(r) && !/^linux-(firmware|libc-headers)/.test(r);
+
+  // ---------- Version comparison (digits compare as numbers, the rest as text) ----------
+  const vparts = v => String(v).toLowerCase().replace(/\+git.*$/, '').split(/[.\-_+~:]|(?<=\d)(?=\D)|(?<=\D)(?=\d)/).filter(Boolean);
+  function vcmp(a, b) {
+    const x = vparts(a), y = vparts(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      const p = x[i], q = y[i];
+      // 1.2 < 1.2.1 and 1.2 < 1.2p1 (a patch level), but 1.2 > 1.2rc1
+      if (p === undefined) return /^(\d|p$|pl$|patch$)/.test(q) ? -1 : 1;
+      if (q === undefined) return /^(\d|p$|pl$|patch$)/.test(p) ? 1 : -1;
+      const pn = /^\d+$/.test(p), qn = /^\d+$/.test(q);
+      if (pn && qn) { const d = Number(p) - Number(q); if (d) return d < 0 ? -1 : 1; }
+      else if (pn !== qn) return pn ? 1 : -1;
+      else if (p !== q) return p < q ? -1 : 1;
+    }
+    return 0;
+  }
+  // entry: [vendor, cve, exact, startIncl, startExcl, endIncl, endExcl]
+  function inRange(ver, e) {
+    const [, , exact, si, se, ei, ee] = e;
+    // "*" is every version; "-" is a record with no version, which sbom-cve-check
+    // counts as "maybe in range" and reports, so the page does too.
+    if (!si && !se && !ei && !ee) return exact === '*' || exact === '-' || (!!exact && vcmp(ver, exact) === 0);
+    if (si && vcmp(ver, si) < 0) return false;
+    if (se && vcmp(ver, se) <= 0) return false;
+    if (ei && vcmp(ver, ei) > 0) return false;
+    if (ee && vcmp(ver, ee) >= 0) return false;
+    return true;
+  }
+
+  // ---------- Reading an SPDX 3 SBOM ----------
+  const NATIVE = /(-native|-cross(-.*)?|-crosssdk(-.*)?|-cross-canadian(-.*)?)$|^nativesdk-|^packagegroup-/;
+  function readSpdx3(doc) {
+    const g = doc['@graph'];
+    const byId = new Map();
+    const recipes = new Map();          // spdxId -> recipe
+    let docName = '';
+    for (const o of g) {
+      if (o.spdxId) byId.set(o.spdxId, o);
+      if (o.type === 'SpdxDocument') docName = o.name || docName;
+      if (o.type === 'software_Package' && o.software_primaryPurpose === 'specification') {
+        const cpes = (o.externalIdentifier || []).filter(e => e.externalIdentifierType === 'cpe23').map(e => e.identifier.split(':'));
+        recipes.set(o.spdxId, { name: o.name, version: o.software_packageVersion || '', cpes: cpes.map(c => ({ vendor: c[3], product: c[4], version: c[5] })), vex: new Map() });
+      }
+    }
+    const cveOf = id => { const v = byId.get(id); const e = v && (v.externalIdentifier || []).find(x => x.externalIdentifierType === 'cve'); return e ? e.identifier : null; };
+    const VEX = { security_VexFixedVulnAssessmentRelationship: 'Patched', security_VexNotAffectedVulnAssessmentRelationship: 'Ignored', security_VexAffectedVulnAssessmentRelationship: 'Unpatched', security_VexUnderInvestigationVulnAssessmentRelationship: 'Unpatched' };
+    for (const o of g) {
+      const st = VEX[o.type]; if (!st) continue;
+      const cve = cveOf(o.from); if (!cve) continue;
+      for (const to of o.to || []) {
+        const r = recipes.get(to); if (!r) continue;
+        r.vex.set(cve, { status: st, detail: [o.security_statusNotes, o.security_impactStatement || o.security_justificationType].filter(Boolean).join(': ') });
+      }
+    }
+    const all = [...recipes.values()];
+    // One recipe can appear twice (same name); keep the first.
+    const seen = new Set(), target = [];
+    for (const r of all) { if (NATIVE.test(r.name) || seen.has(r.name)) continue; seen.add(r.name); target.push(r); }
+    return { name: docName.replace(/-\d{14}$/, ''), recipes: target, skipped: all.length - target.length };
+  }
+
+  // ---------- The CVE list for uploaded SBOMs (loaded once, same for everyone) ----------
+  let INDEX = null;
+  async function loadIndex() {
+    if (INDEX) return INDEX;
+    const r = await fetch('data/index.json');
+    if (!r.ok) throw new Error('could not load the CVE list (' + r.status + ')');
+    INDEX = await r.json();
+    return INDEX;
+  }
+
+  function checkSbom(sb, idx) {
+    const rows = [], unchecked = [], kernelUnchecked = [];
+    let byTool = 0, byNvd = 0;
+    for (const r of sb.recipes) {
+      const cands = new Map();
+      const key = r.name + '@' + r.version;
+      const known = idx.recipes[key];
+      if (known) { byTool++; for (const c of known) cands.set(c, ''); }
+      else {
+        let hit = false;
+        for (const cpe of r.cpes) {
+          const list = idx.products[cpe.product]; if (!list) continue;
+          hit = true;
+          for (const e of list) if ((cpe.vendor === '*' || e[0] === cpe.vendor) && inRange(cpe.version, e)) cands.set(e[1], '');
+        }
+        if (hit) byNvd++;
+        else if (isKernel(r.name)) kernelUnchecked.push(r.name + ' ' + r.version);
+        if (!hit && !r.vex.size) { unchecked.push(r.name); continue; }
+      }
+      for (const [cve, v] of r.vex) if (!cands.has(cve)) cands.set(cve, '');
+      for (const cve of cands.keys()) {
+        const v = r.vex.get(cve), ign = idx.ignored[key + ' ' + cve], m = idx.cves[cve] || [];
+        rows.push({ recipe: r.name, version: r.version, cve, status: v ? v.status : ign !== undefined || m[3] ? 'Ignored' : 'Unpatched', detail: v ? v.detail : ign || (m[3] ? 'vuln-disputed' : ''), score: m[0] ?? null, sev: m[1] || 'NONE', summary: m[2] || '' });
+      }
+    }
+    return { rows, unchecked, kernelUnchecked, byTool, byNvd };
+  }
+
+  // ---------- A report written by sbom-cve-check (yocto-cve-check-manifest) ----------
+  const BY_VERSION = /^(fixed-version|version-not-in-range|cpe-stable-backport)\b/;
+  function readToolReport(doc) {
+    const rows = []; let byVersion = 0;
+    for (const p of doc.package || []) for (const i of p.issue || []) {
+      if (i.status === 'Patched' && BY_VERSION.test(i.detail || '')) { byVersion++; continue; }
+      const score = Math.max(...['scorev4', 'scorev3', 'scorev2'].map(k => parseFloat(i[k])).filter(x => !isNaN(x) && x > 0), -1);
+      rows.push({ recipe: p.name, version: p.version, cve: i.id, status: i.status, detail: i.detail || '', score: score >= 0 ? score : null, sev: sevOf(score), summary: i.summary || i.description || '' });
+    }
+    return { rows, byVersion };
+  }
+  const sevOf = s => s === null || s < 0 ? 'NONE' : s >= 9 ? 'CRITICAL' : s >= 7 ? 'HIGH' : s >= 4 ? 'MEDIUM' : s > 0 ? 'LOW' : 'NONE';
+
+  // ---------- Rendering ----------
+  let ROWS = [], CUR = null, sortK = 'score', sortDir = -1;
+  function show(res) {
+    CUR = res; ROWS = res.rows;
+    for (const r of ROWS) if (!r.sev) r.sev = sevOf(r.score);
+    $('#result').classList.remove('hidden'); $('#list').classList.remove('hidden');
+    $('#cur-meta').textContent = res.meta;
+    $('#cur-name').textContent = res.name;
+    const un = ROWS.filter(r => r.status === 'Unpatched');
+    const cnt = st => ROWS.filter(r => r.status === st).length;
+    const recipesHit = new Set(un.map(r => r.recipe)).size;
+    $('#figures').innerHTML = [[fmtInt(un.length), 'unpatched'], [fmtInt(un.filter(r => !isKernel(r.recipe)).length), 'unpatched outside the kernel'], [fmtInt(cnt('Patched')), 'patched'], [fmtInt(cnt('Ignored')), 'ignored'], [fmtInt(recipesHit), 'recipes with unpatched CVEs']]
+      .map(([v, l]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('');
+    const bySev = SEVS.map(s => [s, un.filter(r => r.sev === s).length]);
+    const max = Math.max(1, ...bySev.map(x => x[1]));
+    $('#sev-bars').innerHTML = '<span class="lbl">Unpatched by severity</span>' + bySev.map(([s, n]) => `<div class="sev-row"><span>${SEV_LABEL[s]}</span><span class="track"><span class="bar sev-${s}" style="display:block;width:${(100 * n / max).toFixed(1)}%"></span></span><span class="val">${fmtInt(n)}</span></div>`).join('');
+    $('#notes').innerHTML = (res.notes || []).map(([k, t]) => `<p class="note"><span class="pill ${k}">${k === 'ok' ? 'Note' : k === 'warn' ? 'Check' : 'Info'}</span><span>${t}</span></p>`).join('');
+    const uc = res.unchecked || [];
+    $('#unchecked-box').classList.toggle('hidden', !uc.length);
+    $('#unchecked-h').textContent = `Recipes not checked (${fmtInt(uc.length)})`;
+    $('#unchecked').textContent = uc.slice().sort().join('  ');
+    renderRows();
+  }
+  function filtered() {
+    const st = $('#f-status').value, sv = $('#f-sev').value, kn = $('#f-kernel').value, q = $('#f-q').value.trim().toLowerCase();
+    const sevMax = sv ? SEVS.indexOf(sv) : 99;
+    return ROWS.filter(r => (!st || r.status === st) && SEVS.indexOf(r.sev) <= sevMax &&
+      (!kn || (kn === 'kernel') === isKernel(r.recipe)) &&
+      (!q || (r.recipe + ' ' + r.cve + ' ' + r.summary + ' ' + r.detail).toLowerCase().includes(q)));
+  }
+  function renderRows() {
+    const list = filtered();
+    const key = sortK;
+    list.sort((a, b) => {
+      let d;
+      if (key === 'score') d = (a.score ?? -1) - (b.score ?? -1);
+      else if (key === 'status') d = STATUS_RANK[a.status] - STATUS_RANK[b.status];
+      else if (key === 'cve') d = cveNum(a.cve) - cveNum(b.cve);
+      else d = String(a[key]).localeCompare(String(b[key]));
+      return d * sortDir || a.recipe.localeCompare(b.recipe) || cveNum(b.cve) - cveNum(a.cve);
+    });
+    const LIMIT = 1500;
+    $('#tcount').textContent = `${plural(list.length, 'CVE')} shown of ${fmtInt(ROWS.length)}` + (list.length > LIMIT ? `; the first ${fmtInt(LIMIT)} are in the table, the CSV has all of them` : '');
+    $('#rows').innerHTML = list.slice(0, LIMIT).map(r => `<tr><td class="mono nw">${esc(r.recipe)}</td><td class="mono nw">${esc(r.version)}</td>` +
+      `<td class="mono nw"><a href="https://nvd.nist.gov/vuln/detail/${esc(r.cve)}" target="_blank" rel="noopener">${esc(r.cve)}</a></td>` +
+      `<td class="nw"><span class="score sev-${r.sev}" title="${SEV_LABEL[r.sev]}">${r.score === null ? '—' : r.score.toFixed(1)}</span></td>` +
+      `<td class="nw"><span class="pill ${r.status === 'Unpatched' ? 'bad' : r.status === 'Patched' ? 'ok' : 'info'}">${esc(r.status)}</span>${r.detail ? `<span class="detail">${esc(r.detail)}</span>` : ''}</td>` +
+      `<td class="sum">${esc(r.summary)}</td></tr>`).join('');
+    document.querySelectorAll('.vt th[data-k]').forEach(th => { if (th.dataset.k === sortK) th.setAttribute('aria-sort', sortDir < 0 ? 'descending' : 'ascending'); else th.removeAttribute('aria-sort'); });
+  }
+  const cveNum = c => { const m = /CVE-(\d+)-(\d+)/.exec(c); return m ? Number(m[1]) * 1e7 + Number(m[2]) : 0; };
+  document.querySelectorAll('.vt th[data-k] button').forEach(b => b.addEventListener('click', () => {
+    const k = b.parentElement.dataset.k;
+    if (k === sortK) sortDir = -sortDir; else { sortK = k; sortDir = (k === 'score' || k === 'cve') ? -1 : 1; }
+    renderRows();
+  }));
+  ['#f-status', '#f-sev', '#f-kernel'].forEach(s => $(s).addEventListener('change', renderRows));
+  $('#f-q').addEventListener('input', renderRows);
+  $('#csv').addEventListener('click', () => {
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const lines = [['recipe', 'version', 'cve', 'status', 'detail', 'score', 'severity', 'summary'].join(',')]
+      .concat(filtered().map(r => [r.recipe, r.version, r.cve, r.status, r.detail, r.score ?? '', r.sev, r.summary].map(q).join(',')));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }));
+    a.download = (CUR ? CUR.name : 'cves').replace(/[^\w.-]+/g, '_') + '-cves.csv';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+
+  // ---------- Nightly images ----------
+  const IMAGES = META.images;
+  $('#pick').innerHTML = IMAGES.map(x => `<option value="${esc(x.slug)}">${esc(x.release)} · ${esc(x.machine)} · ${esc(x.image)}</option>`).join('');
+  async function showPublished(slug) {
+    const im = IMAGES.find(x => x.slug === slug); if (!im) return;
+    let rep, idx;
+    try {
+      const r = await fetch(`data/images/${encodeURIComponent(slug)}.json`);
+      if (!r.ok) throw new Error(r.status);
+      [rep, idx] = await Promise.all([r.json(), loadIndex()]);
+    } catch (e) { $('#result').classList.remove('hidden'); $('#cur-name').textContent = 'Could not load this report.'; return; }
+    show({ name: `${im.image}-${im.machine}`, meta: `${im.release} · built ${im.built} · build ${im.build_id} · checked ${META.data_date}`,
+      rows: rep.rows.map(([recipe, version, cve, status, detail]) => { const m = idx.cves[cve] || []; return { recipe, version, cve, status, detail, score: m[0] ?? null, sev: m[1] || 'NONE', summary: m[2] || '' }; }),
+      notes: [['info', `Report from sbom-cve-check on this image's published <a href="${esc(im.sbom)}" target="_blank" rel="noopener">SBOM</a>, with the CVE data read ${esc(META.data_date)}. Another ${plural(rep.by_version, 'CVE')} in the same products are fixed in the versions this image uses, and are not listed.`],
+        ['warn', 'This is a development image with debug tools. Most unpatched CVEs are in the kernel, counted against every kernel CVE whose fix is in a newer stable release, whether or not the board builds that driver.']],
+      unchecked: [] });
+    try { history.replaceState(null, '', '#' + slug); } catch (e) { }
+  }
+  $('#pick').addEventListener('change', e => showPublished(e.target.value));
+
+  // ---------- Your SBOM ----------
+  const status = (t, err) => { const el = $('#own-status'); el.textContent = t; el.classList.toggle('err', !!err); };
+  async function openFile(file) {
+    if (!file) return;
+    if (/\.(zst|gz|tar)$/i.test(file.name)) { status('Extract the archive first and open the .spdx.json inside it.', true); return; }
+    status(`Reading ${file.name} (${(file.size / 1e6).toFixed(1)} MB)…`);
+    let doc;
+    try { doc = JSON.parse(await file.text()); } catch (e) { status(`${file.name} is not a JSON file.`, true); return; }
+    if (Array.isArray(doc.package)) {
+      const { rows, byVersion } = readToolReport(doc);
+      status('');
+      show({ name: file.name.replace(/\.json$/, ''), meta: 'Your sbom-cve-check report · read in this browser', rows, unchecked: [],
+        notes: [['info', `This is the report as sbom-cve-check wrote it; the page only sorts and filters it. Another ${plural(byVersion, 'CVE')} the report marks as fixed in the versions the build uses are not listed.`]] });
+      return;
+    }
+    if (!Array.isArray(doc['@graph'])) {
+      status(doc.spdxVersion ? `This is an ${doc.spdxVersion} document. The page reads SPDX 3.0 image SBOMs (create-spdx on Yocto 5.1 and later, or create-spdx-3.0 on Scarthgap). On older SBOMs, run sbom-cve-check.` : 'This file is not an SPDX 3.0 SBOM or an sbom-cve-check report.', true);
+      return;
+    }
+    let idx;
+    try { status('Loading the CVE list…'); idx = await loadIndex(); } catch (e) { status('Could not ' + e.message + '.', true); return; }
+    const sb = readSpdx3(doc);
+    doc = null;
+    if (!sb.recipes.length) { status('No recipes found in this SBOM. Open the image SBOM (*.rootfs.spdx.json), not a package or recipe SBOM.', true); return; }
+    const res = checkSbom(sb, idx);
+    status('');
+    const vexN = sb.recipes.reduce((n, r) => n + r.vex.size, 0);
+    const notes = [
+      ['info', `${plural(sb.recipes.length, 'target recipe')} read from your SBOM (${plural(sb.skipped, 'native, cross-compiler or package-group recipe')} left out). ${fmtInt(res.byTool)} matched a recipe and version in a nightly report; ${fmtInt(res.byNvd)} were matched by CPE name against NVD version ranges.`],
+      vexN ? ['ok', `Your SBOM marks ${plural(vexN, 'CVE')} as patched or not affecting the build, and they are shown that way.`] : ['warn', 'Your SBOM has no patch or ignore statements (SPDX_INCLUDE_VEX is off), so every matching CVE shows as Unpatched, including ones your recipes patch. Set SPDX_INCLUDE_VEX = "current" and rebuild the SBOM.'],
+      ...res.kernelUnchecked.map(k => ['warn', `The kernel (<span class="mono">${esc(k)}</span>) is not a version in the nightly reports, so its CVEs are not checked here. Run sbom-cve-check on the SBOM; for the kernel it uses the kernel CVE team's data, which is more precise than NVD's.`]),
+      ['info', `CVE list read ${esc(idx.data_date)}. CVEs published after that, and recipes the list does not cover, are not shown; run sbom-cve-check for a full check.`],
+    ];
+    show({ name: sb.name || file.name, meta: `Your SBOM · checked in this browser · ${file.name}`, rows: res.rows, unchecked: res.unchecked, notes });
+  }
+  $('#file').addEventListener('change', e => openFile(e.target.files[0]));
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => openFile(e.dataTransfer.files[0]));
+
+  // ---------- Mode switch ----------
+  function setMode(own) {
+    $('#mode-pub').setAttribute('aria-pressed', String(!own)); $('#mode-own').setAttribute('aria-pressed', String(own));
+    $('#pub-pick').classList.toggle('hidden', own); $('#own').classList.toggle('hidden', !own);
+    $('#result').classList.add('hidden'); $('#list').classList.add('hidden');
+    if (own) { status(''); try { history.replaceState(null, '', '#own'); } catch (e) { } }
+    else showPublished($('#pick').value);
+  }
+  $('#mode-pub').addEventListener('click', () => setMode(false));
+  $('#mode-own').addEventListener('click', () => setMode(true));
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h === 'own') setMode(true);
+  else { if (IMAGES.some(x => x.slug === h)) $('#pick').value = h; else if (IMAGES.some(x => x.slug === META.default)) $('#pick').value = META.default; setMode(false); }
+})();
+</script>

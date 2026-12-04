@@ -7,7 +7,8 @@ html_css_files = [
     "custom.css",
 ]
 # The Image Finder (docs/tools/build_image_finder.py), published at
-# /image-finder/. It is only there when its data was built.
+# /image-finder/, and the Vulnerability Finder (docs/tools/build_vuln_finder.py)
+# at /vuln-finder/. Each is only there when its data was built.
 if os.path.isdir(os.path.join(os.path.dirname(__file__), "_extra")):
     html_extra_path = ["_extra"]
 
