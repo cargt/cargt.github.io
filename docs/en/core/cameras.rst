@@ -43,13 +43,17 @@ that board, not the Cargt module.
 .. list-table::
    :class: wrap-cells
    :header-rows: 1
-   :widths: 20 30 22 28
+   :widths: 12 18 26 18 26
 
-   * - Camera
+   * - Photo
+     - Camera
      - Description
      - Board
      - Status
-   * - OmniVision OS08A20 (Cargt :ref:`00429 <cam-00429>`)
+   * - .. thumbnail:: /_static/images/photos/camera-modules/00429-os08a20-front.jpg
+          :width: 100%
+          :title: Cargt 00429 OS08A20 module
+     - OmniVision OS08A20 (Cargt :ref:`00429 <cam-00429>`)
      - 8 MP (3840 x 2160), color, rolling shutter, HDR
      - i.MX 95 00414 on the 00365
      - **Supported** on CSI-1, CSI-2, or both at once. One camera
@@ -58,17 +62,24 @@ that board, not the Cargt module.
        dropped frames. With two cameras, one process must open both (for
        example ``cam -c 1 -c 2``); a second process can't open the other
        camera.
-   * - OmniVision OS08A20
+   * -
+     - OmniVision OS08A20
      - See above
      - i.MX 8M Plus 00377 on the 00365
      - **Tested on hardware:** streams through the i.MX 8M Plus ISP and
        dewarp engine with GStreamer's ``v4l2src`` (not libcamera).
-   * - ST VD56G3
+   * - .. thumbnail:: /_static/images/photos/camera-modules/vendor-st-steval-56g3mai.jpg
+          :width: 100%
+          :title: ST STEVAL-56G3MAI module (photo: STMicroelectronics)
+     - ST VD56G3
      - 1.5 MP (1124 x 1364), monochrome, global shutter
      - STM32MP2 00395 on the 00365
      - **Tested on hardware** (00395-02, scarthgap). On wrynose there are
        no frames yet; see :ref:`cameras-known-issues`.
-   * - ST VD5943 (Cargt :ref:`00447 <cam-00447>` VB5943, and ST's
+   * - .. thumbnail:: /_static/images/photos/camera-modules/00447-vbx943-front.jpg
+          :width: 100%
+          :title: Cargt 00447 VB5943 module
+     - ST VD5943 (Cargt :ref:`00447 <cam-00447>` VB5943, and ST's
        evaluation board)
      - 5.1 MP (2560 x 1984), monochrome, global and rolling shutter
      - STM32MP2 00395 on the 00365
@@ -79,18 +90,25 @@ that board, not the Cargt module.
        errors, and camweb works, with a kernel built from the Cargt layer;
        the published wrynose image gives no frames yet (see
        :ref:`cameras-known-issues`).
-   * - Sony IMX335 (ST B-CAMS-IMX module)
+   * - .. thumbnail:: /_static/images/photos/camera-modules/vendor-st-b-cams-imx.jpg
+          :width: 100%
+          :title: ST B-CAMS-IMX module (photo: STMicroelectronics)
+     - Sony IMX335 (ST B-CAMS-IMX module)
      - 5 MP (2592 x 1944), color, rolling shutter
      - STM32MP2 00395 on the 00365
      - **Tested on hardware** (00395-01 and 00395-02). In the published
        images; see
        :ref:`stm32mp2-imx335`.
-   * - Toshiba TC358743 HDMI to CSI-2 bridge
+   * -
+     - Toshiba TC358743 HDMI to CSI-2 bridge
      - HDMI input, tested up to 1080p at 30 frames per second
      - STM32MP2 00395 on the 00365
      - **Tested on hardware** (00395-02). See
        :ref:`stm32mp2-hdmi-input`.
-   * - ST VD1943 (Cargt :ref:`00447 <cam-00447>` VB1943, and ST's
+   * - .. thumbnail:: /_static/images/photos/camera-modules/00447-vbx943-front.jpg
+          :width: 100%
+          :title: Cargt 00447 VB1943 module
+     - ST VD1943 (Cargt :ref:`00447 <cam-00447>` VB1943, and ST's
        evaluation board)
      - 5.1 MP (2560 x 1984), color and near-infrared (RGB-IR)
      - STM32MP2 00395 on the 00365
@@ -102,7 +120,8 @@ that board, not the Cargt module.
        scarthgap on the 00395-02: color at 1280 x 720 and 30 fps
        through the STM32MP2 ISP with libcamera 6.2.1, and raw frames at
        2560 x 1984. Image tuning is not calibrated yet.
-   * - ST VD66GY
+   * -
+     - ST VD66GY
      - 1.5 MP (1124 x 1364), color, global shutter
      - STM32MP2 00395 on the 00365
      - **Tested on hardware** (00395-01, wrynose): 1120 x 1360 NV12 at
@@ -113,11 +132,13 @@ that board, not the Cargt module.
        but the published wrynose image is older and doesn't have it yet.
        The camera also needs a device tree overlay, which is not in a
        Cargt layer. Image tuning is not calibrated.
-   * - ST VD56G3 and VD66GY
+   * -
+     - ST VD56G3 and VD66GY
      - See above
      - i.MX 95 00414 on the 00365
      - **In development**
-   * - ST VD1943 (Cargt :ref:`00447 <cam-00447>` VB1943, and ST's
+   * -
+     - ST VD1943 (Cargt :ref:`00447 <cam-00447>` VB1943, and ST's
        evaluation board)
      - 5.1 MP (2560 x 1984), color and near-infrared (RGB-IR): color,
        infrared, or both from the same frame
@@ -129,17 +150,24 @@ that board, not the Cargt module.
        infrared run at 30 frames per second. Image tuning is not
        calibrated. See
        :ref:`the notes below the table <cameras-vd1943-imx95>`.
-   * - ST VL53L9CX (STEVAL-VL53L9 module)
+   * - .. thumbnail:: /_static/images/photos/camera-modules/vendor-st-steval-vl53l9.jpg
+          :width: 100%
+          :title: ST STEVAL-VL53L9 module (photo: STMicroelectronics)
+     - ST VL53L9CX (STEVAL-VL53L9 module)
      - Time-of-flight 3D depth sensor, 2.3k zones, CSI-2 output
      - i.MX 95 00414 on the 00365
      - **Tested on hardware:** depth frames at 30 fps on CSI-2 (J22),
        alongside a VD1943 on CSI-1.
-   * - ST VL53L9CX (STEVAL-VL53L9 module)
+   * -
+     - ST VL53L9CX (STEVAL-VL53L9 module)
      - See above
      - i.MX 93 00363 on the 00365
      - **Tested on hardware:** depth frames at 30 fps on CSI-1 (J21).
        See :ref:`cameras-vl53l9cx`.
-   * - onsemi AP1302 ISP with AR0144 sensor (NXP RPI-CAM-MIPI module)
+   * - .. thumbnail:: /_static/images/photos/camera-modules/vendor-nxp-rpi-cam-mipi.jpg
+          :width: 100%
+          :title: NXP RPI-CAM-MIPI module (photo: NXP)
+     - onsemi AP1302 ISP with AR0144 sensor (NXP RPI-CAM-MIPI module)
      - 1 MP (1280 x 800), color, global shutter; the AP1302 sends
        processed YUV
      - i.MX 93 00363 on the 00365
@@ -148,19 +176,22 @@ that board, not the Cargt module.
        shows 14 of the AP1302's controls; Scene Mode is hidden because it
        leaves the AP1302 stuck until a reboot. The AP1302 firmware is
        onsemi's, under onsemi's license.
-   * - OmniVision OS08A20
+   * -
+     - OmniVision OS08A20
      - See above
      - i.MX 93 00363 on the 00365
      - **In development.** The i.MX 93 has one 2-lane CSI-2 receiver, so
        the OS08A20 runs on 2 lanes. At 800 Mbit/s per lane that carries
        1920 x 1080 RAW10 at 60 fps, but not 3840 x 2160.
-   * - Sony IMX335 (ST B-CAMS-IMX module)
+   * -
+     - Sony IMX335 (ST B-CAMS-IMX module)
      - See above
      - i.MX 93 00363 on the 00365
      - **In development, known issue:** streams 2592 x 1944 at about
        13.6 fps, but only the first row of each frame has image data. See
        :ref:`cameras-known-issues`.
-   * - Sony IMX335 (ST B-CAMS-IMX module)
+   * -
+     - Sony IMX335 (ST B-CAMS-IMX module)
      - See above
      - i.MX 95 00414 on the 00365
      - **In development, known issue:** with a test device tree that isn't
@@ -169,29 +200,36 @@ that board, not the Cargt module.
        expects the clock lane to go idle when streaming starts, and the
        IMX335 keeps its clock running, so the start fails. The fix is in
        the receiver driver or the IMX335's clock setting.
-   * - ST VL53L9CX (STEVAL-VL53L9 module)
+   * -
+     - ST VL53L9CX (STEVAL-VL53L9 module)
      - See above
      - STM32MP2 00395 on the 00365
      - **In development**
-   * - ST VD5943
+   * -
+     - ST VD5943
      - See above
      - i.MX 95 00414 on the 00365
      - **In development**
-   * - Toshiba TC358743 HDMI to CSI-2 bridge
+   * -
+     - Toshiba TC358743 HDMI to CSI-2 bridge
      - See above
      - i.MX 8M Plus 00377 on the 00365
      - **Tested on hardware:** 1920 x 1080 at 30 fps and 800 x 600 at
        60 fps on 2 CSI-2 lanes, with no receiver errors. 1920 x 1080 at
        60 fps hasn't been tested.
-   * - OmniVision OX03C10 (GMSL module)
+   * -
+     - OmniVision OX03C10 (GMSL module)
      - 2.5 MP (1920 x 1280), color, 140 dB HDR, LED flicker mitigation
      - i.MX 95 00414
      - **Planned**
-   * - OmniVision OS05B10
+   * -
+     - OmniVision OS05B10
      - 5 MP (2592 x 1944), color with improved near-infrared
        sensitivity, HDR
      - i.MX 95 00414
      - **Planned**
+
+Photos of ST and NXP modules are from STMicroelectronics and NXP.
 
 .. _cameras-vd1943-imx95:
 
