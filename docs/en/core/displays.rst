@@ -445,10 +445,29 @@ can see and use a board's display from a computer, for example with Windows
 Remote Desktop Connection or FreeRDP. The board keeps showing the desktop on
 its own panel at the same time.
 
-Cargt i.MX images include Weston's RDP backend and FreeRDP. It was tested
-on an i.MX 93 00363 on the 00365 carrier with the rotated 5.5" MIPI-DSI
-display and on an i.MX 95 00414 on the 00365 with the 10.1" LVDS display,
-running ``cargt-image-dev`` (wrynose).
+``cargt-image-dev`` and ``cargt-image-chrome`` include Weston's RDP backend
+and FreeRDP 3 on every Cargt i.MX machine. ``cargt-image-base`` leaves them
+out. Screen sharing was tested on an i.MX 93 00363 on the 00365 carrier with
+the rotated 5.5" MIPI-DSI display and on an i.MX 95 00414 on the 00365 with
+the 10.1" LVDS display, running ``cargt-image-dev`` (wrynose). The move from
+FreeRDP 2 to FreeRDP 3 was tested on the i.MX 93 board with FreeRDP clients.
+
+To add screen sharing to your own image, install ``weston-init-rdp``. It
+brings in the RDP backend (``weston-rdp``), FreeRDP 3 and the service that
+creates the TLS key:
+
+.. code-block:: text
+
+   IMAGE_INSTALL:append = " weston-init-rdp"
+
+A product image that leaves out ``weston-init-rdp`` doesn't ship FreeRDP,
+but Weston is still built against it, so the image's SBOM lists FreeRDP and
+CVE scanners report its CVEs. To build Weston without the RDP backend at
+all, set ``MACHINE_FEATURES:remove = "rdp"`` in your ``local.conf`` or
+machine configuration.
+
+The FreeRDP 3 tools on the board have a ``3`` at the end of their names:
+``winpr-makecert3``, ``xfreerdp3``, ``wlfreerdp3`` and so on.
 
 .. warning::
 
@@ -511,8 +530,19 @@ Connecting
 ~~~~~~~~~~
 
 Connect to the board's IP address with any RDP client. Enter any user name
-and password if the client asks, and accept the certificate warning. From
-Linux, with FreeRDP:
+and password if the client asks, and accept the certificate warning.
+
+Weston's RDP server offers TLS security but not Network Level Authentication
+(NLA). Without ``/sec:tls``, a FreeRDP 3 client fails with
+``ERRCONNECT_LOGON_FAILURE``. From Linux, with FreeRDP 3
+(``xfreerdp3`` or ``sdl-freerdp3``, depending on the distribution's
+packages):
+
+.. code-block:: bash
+
+   xfreerdp3 /v:<board-ip> /sec:tls /u:user /p:x
+
+With FreeRDP 2 (``xfreerdp``):
 
 .. code-block:: bash
 
@@ -539,7 +569,7 @@ the local end of the tunnel:
 .. code-block:: bash
 
    ssh -N -L 13389:localhost:3389 root@<board-ip>
-   xfreerdp /v:localhost:13389
+   xfreerdp3 /v:localhost:13389 /sec:tls /u:user /p:x
 
 .. _display-vnc:
 
