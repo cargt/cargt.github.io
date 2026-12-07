@@ -170,6 +170,8 @@ select.pick { width: 100%; min-width: 0; max-width: 100%; font: 14px var(--font-
 .vt td.mono a:hover { text-decoration: underline; }
 .vt .sum { color: var(--muted); max-width: 60ch; }
 .vt .detail { display: block; font-size: 12px; color: var(--faint); }
+.upd th.n, .upd td.n { text-align: right; }
+.upd-h { margin: 22px 0 6px; font-size: 16px; color: var(--heading); }
 .score { display: inline-block; min-width: 3.2em; padding: 1px 6px; border-radius: 5px; color: #FFFFFF; font-weight: 600; text-align: center; }
 .score.sev-MEDIUM { color: #13100E; } .score.sev-NONE { background: var(--rule-strong); color: var(--ink); }
 .unchecked { font: 12.5px var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
@@ -251,11 +253,22 @@ footer p { max-width: 88ch; margin: 0; }
       <p>A raw CVE count says more about how an image is built than about how safe it is. These steps bring it down, with what each one did on the example development image (i.MX 93, Yocto 6.0 Wrynose, CVE data of __DATA_DATE__).</p></div>
     <ol class="reduce">
       <li><b>Leave development tools out of product images.</b> Remote-desktop and X11 packages and a few test and remote-access tools account for 49 of the 93 critical CVEs outside the kernel in the development image. The same goes for its login settings: root login without a password is not a CVE, so no scanner counts it, but no product should ship with it.</li>
-      <li><b>Keep the kernel on its latest stable release.</b> The same kernel line at 6.18.39 instead of 6.18.20 leaves 6,691 open kernel CVEs instead of 8,465, and 343 critical instead of 493.</li>
+      <li><b>Keep the kernel on its latest stable release.</b> The same kernel line at 6.18.67 instead of 6.18.20 leaves 277 open kernel CVEs instead of 8,465: 8 critical instead of 493, and 52 high instead of 2,682.</li>
       <li><b>Record which kernel sources are built.</b> When the SBOM lists the compiled kernel files, sbom-cve-check drops CVEs in drivers the board does not build; Bootlin puts that at 70 to 80% of kernel matches.</li>
-      <li><b>Follow the Yocto stable branch.</b> Stable updates bring fixed package versions and backported fixes, and each fix is recorded in the SBOM. Rebuilding the example image with its Yocto layers at the current Wrynose stable branch, and nothing else changed, cut the critical CVEs outside the kernel from 93 to 65 and the high ones from 377 to 246; the fixes recorded in its SBOM went from 90 to 354.</li>
+      <li><b>Follow the Yocto stable releases.</b> Stable updates bring fixed package versions and backported fixes, and each fix is recorded in the SBOM. Rebuilding the example image on Yocto 6.0.5, the latest Wrynose release, with nothing else changed, cut the critical CVEs outside the kernel from 93 to 64 and the high ones from 377 to 251; the fixes recorded in its SBOM went from 90 to 326. The same update on the i.MX 95 image cut critical from 85 to 56 and high from 372 to 245. Yocto 6.0.5 also fixes a recipe bug that built glibc without its stack protector, so a program that overflows a stack buffer now crashes where it did not before: run your application tests on each board before you release.</li>
       <li><b>Check again after release.</b> New CVEs are published every day. Keep each shipped release's SBOM and re-run sbom-cve-check on it; no rebuild is needed.</li>
     </ol>
+    <h3 class="upd-h" id="update-h">What updating changes</h3>
+    <p class="note plain">The same example image (i.MX 93, <span class="mono">cargt-image-dev</span>), rated against the same CVE data of __DATA_DATE__, built three ways. The first row is the nightly image. The second changes only Yocto, to 6.0.5. The third also moves the kernel from 6.18.20 to 6.18.67, the latest release of its line.</p>
+    <div class="table-wrap"><table class="vt upd">
+      <thead><tr><th>Build</th><th class="n">Open in the kernel</th><th class="n">Open outside the kernel</th><th class="n">All open</th><th class="n">Fixes recorded in the SBOM</th></tr></thead>
+      <tbody>
+        <tr><td>Nightly: Wrynose layers as built, kernel 6.18.20</td><td class="n">8,465 <span class="detail">493 critical, 2,682 high</span></td><td class="n">848 <span class="detail">93 critical, 377 high</span></td><td class="n">9,313</td><td class="n">90</td></tr>
+        <tr><td>Yocto 6.0.5, kernel 6.18.20</td><td class="n">8,465 <span class="detail">493 critical, 2,682 high</span></td><td class="n">576 <span class="detail">64 critical, 251 high</span></td><td class="n">9,041</td><td class="n">326</td></tr>
+        <tr><td>Yocto 6.0.5, kernel 6.18.67</td><td class="n">277 <span class="detail">8 critical, 52 high</span></td><td class="n">576 <span class="detail">64 critical, 251 high</span></td><td class="n">853</td><td class="n">326</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note plain">The kernel dominates the count, so moving it matters more than updating Yocto. Both counts assume that a kernel update takes in every upstream stable release up to its version; a vendor kernel that backports only some of them leaves more open. What is left outside the kernel is mostly packages a product image leaves out (see the first step): FreeRDP alone accounts for 40 of the 64 critical CVEs.</p>
     <p class="note plain">Cargt can set up a product image, kernel configuration and CVE checks for your board: <a href="https://www.cargt.com/cargt-about/contact-us" target="_blank" rel="noopener">contact us</a>.</p>
   </section>
 
