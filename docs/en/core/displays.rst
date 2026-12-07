@@ -453,8 +453,8 @@ the 10.1" LVDS display, running ``cargt-image-dev`` (wrynose). The move from
 FreeRDP 2 to FreeRDP 3 was tested on the i.MX 93 board with FreeRDP clients.
 
 To add screen sharing to your own image, install ``weston-init-rdp``. It
-brings in the RDP backend (``weston-rdp``), FreeRDP 3 and the service that
-creates the TLS key:
+loads Weston's screen-share module and brings in the RDP backend
+(``weston-rdp``), FreeRDP 3 and the service that creates the TLS key:
 
 .. code-block:: text
 
@@ -463,8 +463,13 @@ creates the TLS key:
 A product image that leaves out ``weston-init-rdp`` doesn't ship FreeRDP,
 but Weston is still built against it, so the image's SBOM lists FreeRDP and
 CVE scanners report its CVEs. To build Weston without the RDP backend at
-all, set ``MACHINE_FEATURES:remove = "rdp"`` in your ``local.conf`` or
-machine configuration.
+all, set this in your ``local.conf`` or distro configuration (not a machine
+configuration: the machines of a SoC family share one Weston build):
+
+.. code-block:: text
+
+   CARGT_WESTON_RDP = "0"
+
 
 The FreeRDP 3 tools on the board have a ``3`` at the end of their names:
 ``winpr-makecert3``, ``xfreerdp3``, ``wlfreerdp3`` and so on.
