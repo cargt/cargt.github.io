@@ -206,6 +206,39 @@ counter is only tracked while a bank is on trial
 (``upgrade_available=1``), so a watchdog reset during normal operation
 does not affect A/B bookkeeping.
 
+Deferred trial arming
+~~~~~~~~~~~~~~~~~~~~~
+
+TF-A counts down a trial counter on every boot of a bank that is on trial.
+It starts at 4 and is refilled to 4 only when TF-A boots an accepted bank.
+On the boot where the counter reads 1, TF-A runs the previous bank's FIP
+again. U-Boot, on the other hand, falls back on boot ``bootlimit`` + 1 (the
+fourth). The two fall back on the same boot only when a trial starts with
+the counter full. A trial that starts at 3 (for example right after
+another update that was accepted without a reboot in between) would run the
+old FIP under the new root filesystem on the third boot, and the new bank
+could be marked bad for a failure the mismatch caused.
+
+Linux can't write the counter, so an install does not arm the trial unless
+the counter reads 4:
+
+- If the counter reads below 4 (0 included), the install leaves the running
+  bank as the boot bank and records the new bank in ``cargt_arm_pending``.
+- On the next boot TF-A boots the accepted bank and refills the counter.
+  After ``rauc-mark-good``, ``cargt-rauc-arm-pending.service`` arms the
+  trial for the new bank and reboots once more. The board then boots the
+  new bank on trial.
+- If the counter can't be read at all, the trial is armed at once, so an
+  install is never deferred for ever.
+- Starting another install, or a fallback, cancels a pending arm.
+  ``rauc status mark-active`` for the other bank is refused while the
+  running bank's own trial is still unconfirmed.
+
+So an update installed before the board has rebooted since its previous
+update takes one extra reboot. In between, the board comes back on the
+version it was already running, and ``rauc status`` and your update
+service report the old version until the second reboot.
+
 Update flow
 ~~~~~~~~~~~
 
@@ -223,7 +256,9 @@ What ``rauc install`` actually does:
      previously-active bank, so they now point at the newly-installed
      bank.
    - Writes FWU metadata marking the new bank as trial and the current
-     bank as accepted — arming trial/bootcount mode for the new bank.
+     bank as accepted — arming trial/bootcount mode for the new bank,
+     but only when TF-A's trial counter is full (see `Deferred trial
+     arming`_).
 
 #. The custom bootloader-backend script commits the new bank as "boot
    this one next" by rewriting U-Boot's boot command.
