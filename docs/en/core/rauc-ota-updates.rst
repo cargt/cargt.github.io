@@ -314,11 +314,21 @@ extending this setup:
   (``Device or resource busy``). A/B partitions need to be excluded from
   any such generic auto-mount policy; ``userfs`` is intentionally left
   mountable since it isn't part of the A/B scheme.
+- **The root file system is grown online.** The ext4 image of a root
+  slot is built smaller than the fixed-size ``rootfs-a``/``rootfs-b``
+  partition it is written to, so a new slot starts with unused space. The
+  image grows the mounted root file system to fill its partition without an
+  unmount or a ``fsck``: ``resize-helper`` does it once on the first boot
+  of each newly installed slot, and ``cargt-growfs-root.service`` (in the
+  dev and Weston images) runs ``systemd-growfs /`` on every boot, which does
+  nothing once the file system fills the partition. Check the result with
+  ``df -h /``.
 - **First-boot resize/fsck assumptions.** Stock first-boot resize/fsck
   tooling on this BSP was written for single-bank boards and originally
-  tried to grow/check every ext4 partition on first boot. That's wrong
-  for A/B partitions, which are fixed-size with no room to grow — only
-  the shared ``userfs`` partition ever needs resizing. Left unaddressed,
+  tried to grow/check every ext4 partition on first boot, with a full
+  bad-blocks check. That's wrong for the A/B partitions: only the online
+  grow above is needed for the root slot, and only the shared ``userfs``
+  partition needs the full resize. Left unaddressed,
   this adds unnecessary boot-time cost (a full bad-blocks filesystem
   check) to every fresh-slot first boot after an OTA update — and on a
   large ``userfs``, that check can run long enough to look identical to a
