@@ -37,11 +37,15 @@ hardware revision, then writes the root file system archive to
 ``/data/swupdate/update.tar.zst``. ``update.sh`` then:
 
 1. Reads the running root partition from ``root=`` in ``/proc/cmdline``.
-2. Formats the other root partition (``1`` becomes ``2``, ``2`` becomes
-   ``1``) as ext4.
-3. Extracts the archive into it.
-4. Runs ``update-machine.sh``.
-5. Sets ``mmcpart`` to the new partition and starts a trial boot of it
+2. Checks what the U-Boot environment alone can rule out (see
+   `Checks Before the Switch`_), before touching the other root partition.
+3. Unmounts the other root partition (``1`` becomes ``2``, ``2`` becomes
+   ``1``) everywhere it is mounted, and formats it as ext4.
+4. Extracts the archive into it.
+5. Runs ``update-machine.sh``.
+6. Checks that the new root file system has the kernel and device tree that
+   U-Boot will load.
+7. Sets ``mmcpart`` to the new partition and starts a trial boot of it
    (see :ref:`swupdate-rollback`), in one write to the U-Boot environment.
 
 On the i.MX 93 00363 on the 00428 carrier, ``update-machine.sh`` moves
@@ -51,6 +55,50 @@ device tree, if the board was still using the former.
 The new root file system runs after the next reboot. The script logs each
 step to ``/data/swupdate/log.txt``. If any step fails, the update is
 reported as failed and the U-Boot environment is not changed.
+
+Checks Before the Switch
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+``update.sh`` refuses an update that the board could not boot, and says why
+in the SWUpdate output and in ``/data/swupdate/log.txt``. It changes the
+U-Boot environment only after these checks pass.
+
+- **The new root file system must have the kernel and device tree.** U-Boot
+  loads the file named by ``image`` and the one named by ``fdtfile`` from
+  the root partition it boots. If either is missing from the new root file
+  system, for example because ``fdtfile`` names a device tree variant the
+  new image doesn't build, the update fails with ``no kernel ... in the new
+  rootfs`` or ``no devicetree ... in the new rootfs``. The message lists a
+  few of the device trees the new image does have. Without this check the
+  trial boot would fall back at once, or, on an image without the trial boot
+  script, the board would have nothing to boot.
+- **The device tree can change with the update.** To move a board to
+  another device tree, set ``CARGT_FDTFILE=<name>`` in the environment of a
+  ``swupdate`` run from a shell. It has the same form as ``fdtfile`` (for
+  example ``boot/imx91-cargt-00363-00365.dtb``) and must exist in both root
+  partitions, so the board can still fall back to the running one. Surrounding
+  double quotes, as in the default U-Boot environment of NXP's i.MX 95
+  boards, are accepted. A ``.swu`` installed from the web interface, hawkBit
+  or ``swupdate.service`` can't set it. On a machine whose
+  ``update-machine.sh`` asks for a device tree, as on the 00428 carrier, the
+  request is used only if the running root file system also has that file.
+- **The other root partition must not be in use.** It is unmounted in every
+  mount namespace that holds it, using ``nsenter`` for mounts in other
+  namespaces. If it is still busy, the update fails and names the mount or
+  the process that holds it.
+- **The update is refused while the running partition is on trial.** See the
+  note under :ref:`swupdate-rollback`.
+
+A board with ``sec_boot=yes`` boots a signed container, not these files, so
+the kernel and device tree checks do not apply to it.
+
+The A/B root partitions are not automounted. ``cargt-ab-no-automount.service``
+lists both partitions of the boot disk, when they hold ext4 file systems, in
+the ignore list of udev's automount rule at the start of each boot. A
+process in its own mount namespace therefore no longer ends up holding a
+copy of the idle partition's mount. This applies only when ``root=`` names
+partition 1 or 2 of the boot disk; with any other root, as on an NFS boot,
+the rule is left as it is.
 
 .. _swupdate-rollback:
 
@@ -181,11 +229,15 @@ Four limits remain:
   environment, the board keeps running the saved commands, not the new
   U-Boot's defaults. That's true of every variable in a kept environment,
   not only these. Clear the environment when you flash a new U-Boot.
-- **root= must name the partition.** ``update.sh`` and ``cargt-ab-boot``
+- **root= must name partition 1 or 2.** ``update.sh`` and ``cargt-ab-boot``
   find the running partition from a ``root=/dev/<disk>p1`` or ``p2``
-  kernel argument, which is what every Cargt i.MX U-Boot passes. A board
-  that boots with ``root=PARTUUID=`` or similar refuses updates, and it
-  would never mark a trial boot good. Support for those forms is planned.
+  kernel argument, which is what every Cargt i.MX U-Boot passes. A
+  ``root=PARTUUID=`` or ``PARTLABEL=`` is resolved to its device, but only
+  if U-Boot works it out for the slot in ``mmcpart``; a fixed value boots
+  the new kernel on the old root file system, and the trial is never marked
+  good. ``root=UUID=`` and ``root=LABEL=`` don't work, because the update
+  formats the other partition with a new UUID and no label. A board with
+  any other ``root=`` refuses updates.
 
 Three more limits apply to the published i.MX updates and to the ``-swu``
 recipes they come from:
