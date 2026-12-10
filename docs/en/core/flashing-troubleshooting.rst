@@ -294,3 +294,126 @@ the file for each.
 
 If ``STM32_Programmer_CLI -l usb`` does not list the board, check the boot
 switches, the cable and the udev rules or Windows driver, as for UUU above.
+
+.. _stm32-fastboot:
+
+STM32MP2: Faster Flashing with PRG-TOOLBOX
+------------------------------------------
+
+STM32CubeProgrammer writes every partition over USB DFU, which takes about
+16 minutes for a 00395-02 (see above). ST's PRG-TOOLBOX tools use the same
+flash layout files but write the large file systems over the fastboot
+protocol, which is much faster. Cargt's production line flashes the
+file systems in about a minute this way. This is the method for programming
+many boards.
+
+It works in two stages:
+
+1. ``PRG-TOOLBOX-DFU`` loads TF-A and a U-Boot built for fastboot into the
+   board's RAM over DFU. The board then restarts as a fastboot device.
+2. ``PRG-TOOLBOX-FB`` writes the partitions from the flash layout over
+   fastboot.
+
+Each image directory has a layout for each stage. For the 00395-02:
+
+- ``flashlayout_cargt-image-dev/fastboot/FlashLayout_emmc_stm32mp257f-cargt-00395-02-00365-fastboot.tsv``
+  for stage 1
+- ``flashlayout_cargt-image-dev/optee/FlashLayout_emmc_stm32mp257f-cargt-00395-02-00365-optee.tsv``
+  for stage 2, the same A/B layout as for STM32CubeProgrammer
+
+Install the Tools
+~~~~~~~~~~~~~~~~~
+
+On a Linux host, install the build dependencies and ``dfu-util``, then build
+both tools from ST's repositories
+(`STM32PRG-TOOLBOX-FB <https://github.com/STMicroelectronics/STM32PRG-TOOLBOX-FB>`__
+and `STM32PRG-TOOLBOX-DFU <https://github.com/STMicroelectronics/STM32PRG-TOOLBOX-DFU>`__):
+
+.. code-block:: bash
+
+   sudo apt update
+   sudo apt install qtbase5-dev qt5-qmake qttools5-dev-tools build-essential dfu-util
+
+   git clone https://github.com/STMicroelectronics/STM32PRG-TOOLBOX-FB.git
+   cd STM32PRG-TOOLBOX-FB
+   make
+   sudo cp rules/* /etc/udev/rules.d/
+   cd ..
+
+   git clone https://github.com/STMicroelectronics/STM32PRG-TOOLBOX-DFU.git
+   cd STM32PRG-TOOLBOX-DFU
+   make
+   cd ..
+
+Flash a Board
+~~~~~~~~~~~~~
+
+1. Put the board in USB mode, as for STM32CubeProgrammer above.
+2. From the image directory, add both tools to ``PATH`` and copy the
+   ``fastboot`` program that comes with PRG-TOOLBOX-FB next to the layouts:
+
+   .. code-block:: bash
+
+      export PATH="<path>/STM32PRG-TOOLBOX-FB:<path>/STM32PRG-TOOLBOX-DFU:$PATH"
+      cd stm32mp25-cargt-00395-02-00365
+      cp <path>/STM32PRG-TOOLBOX-FB/fastboot/Linux/fastboot .
+
+3. Run both stages:
+
+   .. code-block:: bash
+
+      PRG-TOOLBOX-DFU -d flashlayout_cargt-image-dev/fastboot/FlashLayout_emmc_stm32mp257f-cargt-00395-02-00365-fastboot.tsv
+      PRG-TOOLBOX-FB -d flashlayout_cargt-image-dev/optee/FlashLayout_emmc_stm32mp257f-cargt-00395-02-00365-optee.tsv
+
+   With several boards connected, add ``--serial <serial>`` to both commands
+   (``PRG-TOOLBOX-DFU --list`` shows the serial numbers).
+
+4. Before you power off, restore the eMMC boot configuration (see the next
+   section). Then set the boot switches back to eMMC and power on.
+
+.. _stm32-fastboot-bootconfig:
+
+A Blank Board Doesn't Boot Unless You Restore the Boot Configuration
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+On a board that has never been programmed with STM32CubeProgrammer, the two
+commands above write every partition without an error, and the board still
+does not boot from the eMMC or the SD card. If you program the same board with
+STM32CubeProgrammer once, it boots, and later PRG-TOOLBOX updates keep it
+booting.
+
+Cargt traced this to the eMMC boot configuration. PRG-TOOLBOX-FB lays down
+the partition table with U-Boot's ``gpt write``, and Cargt found that this
+leaves the eMMC's boot partition registers wrong. The board must boot from
+eMMC boot partition 2, which holds a copy of TF-A (``fsbla2`` in the layout).
+The value that works is ``PARTITION_CONFIG`` = ``0x50`` (boot acknowledge
+on, boot from boot partition 2, user area accessed) with the default boot bus
+conditions.
+
+Set it while the board is still in fastboot, right after
+``PRG-TOOLBOX-FB`` finishes:
+
+.. code-block:: bash
+
+   ./fastboot -s <serial> oem partconf:1 2
+   ./fastboot -s <serial> oem bootbus:0 0 0
+
+These are U-Boot's fastboot ``oem`` commands for ``mmc partconf 1 1 2 0`` and
+``mmc bootbus 1 0 0 0``. To set or check the value from the U-Boot prompt
+instead, for example on a board that is already flashed, run those two
+commands there. ``mmc partconf 1`` prints the current settings, which should
+show ``BOOT_PARTITION_ENABLE: 0x2``. The setting persists, so you only need
+it once per board; later PRG-TOOLBOX updates that don't recreate the
+partition table leave it alone.
+
+.. note::
+
+   Fastboot sessions with the bundled ``fastboot`` program can fail when
+   several boards flash at once, because they race while the USB devices
+   enumerate. When you script production flashing, run the stage 2 commands
+   for one board at a time. Stage 1 can run for several boards in
+   parallel. After stage 1, wait for the board to show up as USB device
+   ``0483:0afb`` (``lsusb``) before you start stage 2.
+
+Cargt uses this method for the 00395 boards. The commands above were not
+re-run on a board for this page.
