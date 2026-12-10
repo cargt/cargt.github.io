@@ -343,9 +343,10 @@ back, so a wrong value stays on that board for good. Test the procedure on a
 sacrificial board first, and check every value twice before you run
 ``fuse prog``. The fuse locations and byte order below come from the U-Boot
 source that Cargt images use, and they match what Cargt's production test
-software programs on i.MX 8M Plus, i.MX 93, i.MX 95 and STM32MP2 boards. The
-example addresses are not real, and Cargt has not run these exact commands on
-a board.
+software programs on i.MX 8M Plus, i.MX 93, i.MX 95 and STM32MP2 boards, and
+the STM32MP2 steps below match production logs from a 00395 board. The
+example addresses are not real, and Cargt has not run these exact commands
+with these values on a board.
 
 Before you start:
 
@@ -459,11 +460,13 @@ address you intend.
          STM32MP> fuse prog -y 0 249 0x0253005e
          STM32MP> fuse sense 0 247 3
 
-      Cargt's production software programs these words from a PC instead,
-      over USB with STM32CubeProgrammer, after loading the programming
-      firmware that the flash layouts include (see :ref:`stm32cubeprog-troubleshooting`).
-      The commands use the same word contents as above, one word at a time,
-      read each word back, and then lock it:
+      Cargt's production software programs words 247 to 249 on the 00395
+      boards from a PC instead, over USB with STM32CubeProgrammer, after
+      loading the programming firmware that the flash layouts include (see
+      :ref:`stm32cubeprog-troubleshooting`). It reads the three words first
+      and continues only if the words are ``0x00000000``, writes them one at
+      a time with the contents above, reads each word back, and then locks
+      all three:
 
       .. code-block:: text
 
@@ -472,11 +475,13 @@ address you intend.
          STM32_Programmer_CLI -c port=USB1 -otp displ word=247
          STM32_Programmer_CLI -c port=USB1 -otp lock word=247 -y
 
-      Repeat for words 248 and 249 with the values above. A locked word can
-      no longer be changed, so lock only after every word reads back
-      correctly. Cargt reads the word numbers from the test script for each
-      board, so confirm 247 to 249 for your release against the U-Boot
-      source before you write.
+      Repeat for words 248 and 249 with the values above, then lock them
+      the same way. A successful write prints ``OTP words programming done
+      successfully``, and a successful lock prints ``OTP words locking done
+      successfully``. A locked word can no longer be changed, so lock only
+      after every word reads back correctly. Other STM32MP2 boards can use
+      other word numbers, so check them in the U-Boot source for your
+      release before you write.
 
 After programming, reset the board and check what Linux uses:
 
