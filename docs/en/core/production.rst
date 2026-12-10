@@ -341,9 +341,11 @@ Programming MAC Addresses in the eFuses
 Programming eFuses is permanent. A fuse bit can be set from 0 to 1 but never
 back, so a wrong value stays on that board for good. Test the procedure on a
 sacrificial board first, and check every value twice before you run
-``fuse prog``. Cargt has not run the programming commands below on a board: the fuse
-locations and byte order come from the U-Boot source that Cargt images use, and
-the example values were worked out from it.
+``fuse prog``. The fuse locations and byte order below come from the U-Boot
+source that Cargt images use, and they match what Cargt's production test
+software programs on i.MX 8M Plus, i.MX 93, i.MX 95 and STM32MP2 boards. The
+example addresses are not real, and Cargt has not run these exact commands on
+a board.
 
 Before you start:
 
@@ -362,6 +364,15 @@ Before you start:
 Run the commands at the U-Boot prompt (see :doc:`u-boot`). ``fuse sense``
 reads a word, and ``fuse prog -y`` programs it without asking for
 confirmation. Without ``-y``, U-Boot asks first.
+
+Check the result before you trust it. ``fuse read`` shows copies of the fuses
+that are loaded at reset, so right after a burn it can still show the old
+value. Cargt saw this on an i.MX 6 board, where ``fuse sense`` showed the
+burned value and ``fuse read`` did not. Read with ``fuse sense``, and if a
+word looks unchanged, reset the board and read it again. If a word is
+already programmed and another is blank, for example after an interrupted
+burn, program only the blank word, and only if the programmed one holds the
+address you intend.
 
 .. tab-set::
 
@@ -402,13 +413,15 @@ confirmation. Without ``-y``, U-Boot asks first.
       6, and each is used only if the count is above 0, 3 and 6. Program one
       base address per board.
 
-      For the base address ``00:00:5E:00:53:01`` with a count of 7:
+      Cargt programs a count of 4 for a board with two controllers, and 7 for a
+      board with a third (10G) controller. For the base address
+      ``00:00:5E:00:53:01`` with a count of 4:
 
       .. code-block:: text
 
          u-boot=> fuse sense 40 5 2
          u-boot=> fuse prog -y 40 5 0x005e0000
-         u-boot=> fuse prog -y 40 6 0x07000153
+         u-boot=> fuse prog -y 40 6 0x04000153
          u-boot=> fuse sense 40 5 2
 
    .. tab-item:: i.MX 8M Plus
@@ -446,10 +459,24 @@ confirmation. Without ``-y``, U-Boot asks first.
          STM32MP> fuse prog -y 0 249 0x0253005e
          STM32MP> fuse sense 0 247 3
 
-      ST's STM32MP1 procedure also locks the OTP words after programming
-      them. Cargt has not checked how to lock them on the STM32MP2, so
-      `contact Cargt <https://www.cargt.com/cargt-about/contact-us>`__ before
-      you lock them.
+      Cargt's production software programs these words from a PC instead,
+      over USB with STM32CubeProgrammer, after loading the programming
+      firmware that the flash layouts include (see :ref:`stm32cubeprog-troubleshooting`).
+      The commands use the same word contents as above, one word at a time,
+      read each word back, and then lock it:
+
+      .. code-block:: text
+
+         STM32_Programmer_CLI -c port=USB1 -otp displ word=247
+         STM32_Programmer_CLI -c port=USB1 -otp write word=247 value=0x005e0000 -y
+         STM32_Programmer_CLI -c port=USB1 -otp displ word=247
+         STM32_Programmer_CLI -c port=USB1 -otp lock word=247 -y
+
+      Repeat for words 248 and 249 with the values above. A locked word can
+      no longer be changed, so lock only after every word reads back
+      correctly. Cargt reads the word numbers from the test script for each
+      board, so confirm 247 to 249 for your release against the U-Boot
+      source before you write.
 
 After programming, reset the board and check what Linux uses:
 
