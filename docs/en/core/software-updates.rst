@@ -92,6 +92,14 @@ U-Boot environment only after these checks pass.
 A board with ``sec_boot=yes`` boots a signed container, not these files, so
 the kernel and device tree checks do not apply to it.
 
+The A/B root partitions are not automounted. ``cargt-ab-no-automount.service``
+lists both partitions of the boot disk, when they hold ext4 file systems, in
+the ignore list of udev's automount rule at the start of each boot. A
+process in its own mount namespace therefore no longer ends up holding a
+copy of the idle partition's mount. This applies only when ``root=`` names
+partition 1 or 2 of the boot disk; with any other root, as on an NFS boot,
+the rule is left as it is.
+
 .. _swupdate-rollback:
 
 Trial Boot and Automatic Rollback
