@@ -333,6 +333,131 @@ To go back to the eFuse addresses, delete the variables:
    fw_setenv ethaddr
    fw_setenv eth1addr
 
-Programming MAC eFuses is permanent and the fuse locations differ for each
-i.MX processor. See the processor's reference manual (Fusemap chapter) and
-`contact Cargt <https://www.cargt.com/cargt-about/contact-us>`__ for production programming.
+.. _mac-efuses:
+
+Programming MAC Addresses in the eFuses
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Programming eFuses is permanent. A fuse bit can be set from 0 to 1 but never
+back, so a wrong value stays on that board for good. Test the procedure on a
+sacrificial board first, and check every value twice before you run
+``fuse prog``. Cargt has not run the programming commands below on a board: the fuse
+locations and byte order come from the U-Boot source that Cargt images use, and
+the example values were worked out from it.
+
+Before you start:
+
+- **Read the fuses first.** Some parts leave the factory with a MAC address
+  already programmed. A word that is not all zeros can only be changed
+  by setting more bits, which gives a different, wrong address. If the
+  address is there already, use it.
+- **Clear the environment addresses.** ``ethaddr`` and ``eth1addr`` take
+  precedence over the fuses (see above). Delete them with ``fw_setenv``, or
+  ``env delete`` at the U-Boot prompt followed by ``saveenv``, so you can see
+  what U-Boot reads from the fuses.
+- **Use addresses from your own IEEE-assigned range.** The examples use
+  ``00:00:5E:00:53:01`` and ``00:00:5E:00:53:02``, which are reserved for
+  documentation. Never program them.
+
+Run the commands at the U-Boot prompt (see :doc:`u-boot`). ``fuse sense``
+reads a word, and ``fuse prog -y`` programs it without asking for
+confirmation. Without ``-y``, U-Boot asks first.
+
+.. tab-set::
+
+   .. tab-item:: i.MX 93 and i.MX 91
+
+      U-Boot reads the first address from fuse bank 39, words 3 and 4, and
+      the second address from words 4 and 5:
+
+      - Word 3: the last four bytes of address 0.
+      - Word 4, bits 15:0: the first two bytes of address 0.
+      - Word 5 and word 4, bits 31:16: address 1. Word 5 holds its first four
+        bytes and word 4 its last two. This is the layout of i.MX 93 silicon
+        from revision 1.1. Revision 1.0 stores address 1 differently; read
+        ``imx_get_mac_from_fuse()`` in the U-Boot source before you program a
+        second address on it.
+
+      For ``00:00:5E:00:53:01`` and ``00:00:5E:00:53:02``:
+
+      .. code-block:: text
+
+         u-boot=> fuse sense 39 3 3
+         u-boot=> fuse prog -y 39 3 0x5e005301
+         u-boot=> fuse prog -y 39 4 0x53020000
+         u-boot=> fuse prog -y 39 5 0x00005e00
+         u-boot=> fuse sense 39 3 3
+
+      The first ``fuse sense`` must print zeros. The second must print the
+      words you programmed. To program only the first address, leave word 5
+      and bits 31:16 of word 4 at zero.
+
+   .. tab-item:: i.MX 95
+
+      U-Boot reads fuse bank 40, words 5 and 6. Word 5 holds the first four
+      bytes of the base address, first byte in bits 7:0. Word 6 bits 7:0 and
+      15:8 hold the fifth and sixth bytes, and bits 31:24 hold how many
+      addresses are assigned. The first controller uses the base address,
+      the second the base address plus 3 and the third the base address plus
+      6, and each is used only if the count is above 0, 3 and 6. Program one
+      base address per board.
+
+      For the base address ``00:00:5E:00:53:01`` with a count of 7:
+
+      .. code-block:: text
+
+         u-boot=> fuse sense 40 5 2
+         u-boot=> fuse prog -y 40 5 0x005e0000
+         u-boot=> fuse prog -y 40 6 0x07000153
+         u-boot=> fuse sense 40 5 2
+
+   .. tab-item:: i.MX 8M Plus
+
+      The MAC fuses are OCOTP bank 9, words 0 to 2 (registers ``0x640``,
+      ``0x650`` and ``0x660``):
+
+      - Word 0: the last four bytes of address 0.
+      - Word 1, bits 15:0: the first two bytes of address 0. Bits 31:16: the
+        last two bytes of address 1.
+      - Word 2: the first four bytes of address 1.
+
+      .. code-block:: text
+
+         u-boot=> fuse sense 9 0 3
+         u-boot=> fuse prog -y 9 0 0x5e005301
+         u-boot=> fuse prog -y 9 1 0x53020000
+         u-boot=> fuse prog -y 9 2 0x00005e00
+         u-boot=> fuse sense 9 0 3
+
+   .. tab-item:: STM32MP2
+
+      The addresses sit back to back in BSEC OTP words from 247 on, six bytes
+      each, with the first byte of each word in its lowest bits. Address 0
+      is in word 247 and bits 15:0 of word 248, and address 1 in bits
+      31:16 of word 248 and word 249. U-Boot reads each address on its own,
+      so a board with only the first one programmed still gets it, and it
+      skips an address that is all ones or not a valid unicast address.
+
+      .. code-block:: text
+
+         STM32MP> fuse sense 0 247 3
+         STM32MP> fuse prog -y 0 247 0x005e0000
+         STM32MP> fuse prog -y 0 248 0x00000153
+         STM32MP> fuse prog -y 0 249 0x0253005e
+         STM32MP> fuse sense 0 247 3
+
+      ST's STM32MP1 procedure also locks the OTP words after programming
+      them. Cargt has not checked how to lock them on the STM32MP2, so
+      `contact Cargt <https://www.cargt.com/cargt-about/contact-us>`__ before
+      you lock them.
+
+After programming, reset the board and check what Linux uses:
+
+.. code-block:: bash
+
+   fw_printenv ethaddr eth1addr   # no output: the fuses are in use
+   ip -br link show eth0 eth1
+
+If a port still gets a random address, read the fuses back at the U-Boot
+prompt. If the words match what you programmed, check that no ``ethaddr``
+variable is set.
