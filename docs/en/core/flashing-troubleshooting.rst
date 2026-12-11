@@ -294,3 +294,260 @@ the file for each.
 
 If ``STM32_Programmer_CLI -l usb`` does not list the board, check the boot
 switches, the cable and the udev rules or Windows driver, as for UUU above.
+
+On our lab hosts DFU wrote between about 60 KB/s and 2 MB/s. To write the large file systems much faster,
+see :ref:`stm32mp2-fastboot`.
+
+.. _stm32mp2-fastboot:
+
+STM32MP2: Faster Flashing with U-Boot Fastboot
+----------------------------------------------
+
+STM32CubeProgrammer writes every partition over USB DFU, and DFU is slow for
+large partitions. On our lab hosts it ran between about 60 KB/s and 2 MB/s,
+depending on the host and the USB setup. On a 00395-02 the root file system
+alone took 14 minutes (see :ref:`stm32cubeprog-troubleshooting`), and a
+larger image can take hours.
+
+U-Boot on the STM32MP2 can also act as a fastboot device, which is much
+faster. The Cargt lab uses both: DFU for the small boot partitions, and
+fastboot for the large file systems. On a 00395-01, fastboot wrote a 1.7 GB
+root file system, the vendor file system and the user file system in 72
+seconds.
+
+What goes over which interface:
+
+.. list-table::
+   :class: wrap-cells
+   :header-rows: 1
+   :widths: 30 25 45
+
+   * - Partition (name in the flash layout)
+     - Interface
+     - Why
+   * - TF-A BL2 in the eMMC boot partitions (``fsbla1``, ``fsbla2``)
+     - DFU, or fastboot as ``mmc1boot0`` and ``mmc1boot1``
+     - Small. A new board needs it before it can boot from eMMC.
+   * - FWU metadata (``metadata1``, ``metadata2``) and the FIP
+       (``fip-a``)
+     - DFU or fastboot
+     - Small. The FIP holds U-Boot and OP-TEE.
+   * - ``bootfs-a``, ``vendorfs-a``, ``rootfs-a``, ``userfs``
+     - Fastboot
+     - Large. This is where the time goes.
+
+The ``-b`` partitions of the A/B layout stay empty; RAUC fills them with the
+first update (see :doc:`rauc-ota-updates`).
+
+Release and Board Status
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+The steps below were checked on these releases. The partition names and file
+names come from the flash layout of the image you flash, so open that file
+and use its names.
+
+.. list-table::
+   :class: wrap-cells
+   :header-rows: 1
+   :widths: 25 25 50
+
+   * - Release and board
+     - Date
+     - Checked
+   * - scarthgap, 00395-01 on the 00365
+     - Nov 11, 2026
+     - DFU stage, ``fastboot usb 0`` at the U-Boot prompt, then
+       ``vendorfs-a``, ``rootfs-a`` and ``userfs``; the board booted RAUC
+       slot A.
+   * - wrynose, 00395-01 on the 00365
+     - Nov 24, 2026
+     - ``rootfs-a`` and ``userfs`` over fastboot.
+   * - wrynose, 00395-01 on the 00365
+     - Dec 11, 2026
+     - The whole of Route 2: ``PRG-TOOLBOX-DFU`` started fastboot in 13
+       seconds, then the boot partitions and ``bootfs-a``, ``vendorfs-a``,
+       ``rootfs-a`` (1.6 GB) and ``userfs`` were written in 68 seconds. The
+       board booted RAUC slot A with the new image.
+   * - wrynose, 00395-02 on the 00365
+     - Dec 11, 2026
+     - Loading U-Boot in fastboot mode with ``PRG-TOOLBOX-DFU``, then
+       ``fip-a``, ``metadata1``, ``metadata2``, ``mmc1boot0`` and
+       ``mmc1boot1``; the board booted from eMMC.
+
+Not checked: Route 1 on wrynose, SD card layouts, and a board whose eMMC has
+no partition table yet. These steps start from a board that
+already ran a Cargt A/B image, so the partition table exists.
+
+Before You Start
+~~~~~~~~~~~~~~~~
+
+- Install ``fastboot``. On Debian and Ubuntu, the ``fastboot`` package.
+- Use the image directory and flash layout for your ``MACHINE``, as in
+  :ref:`stm32cubeprog-troubleshooting`. The A/B ``optee`` layout and the
+  ``fastboot`` layout list the same partitions; the ``fastboot`` layout's
+  first rows load a U-Boot built with fastboot support.
+- Always pass the board's serial number to ``fastboot`` with ``-s``.
+  Other fastboot devices on the same host, such as Android boards, answer
+  ``fastboot`` commands too. The serial number is the same one that
+  ``STM32_Programmer_CLI -l usb`` shows.
+- A serial console on the board's debug UART is needed for the first route
+  below, and is useful for both.
+
+Route 1: DFU for the Boot Partitions, Then Fastboot
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+1. **Write the boot partitions over DFU.** Put the board in USB mode and
+   run ``STM32_Programmer_CLI`` as in steps 3 to 5 of
+   :ref:`stm32cubeprog-troubleshooting`, but with a layout that only
+   writes the boot partitions: the first three rows (TF-A and FIP for the
+   programmer) plus the ``fsbla1``, ``fsbla2``, ``metadata1``,
+   ``metadata2`` and ``fip-a`` rows. Leave the file-system rows out, or
+   mark them ``PE`` with binary ``none``.
+
+   The tool loads TF-A and U-Boot into RAM first, and that U-Boot writes
+   the partitions.
+
+   .. note::
+
+      We checked the console prompt in the next step on a 00395-01 after
+      stopping a full-layout run (``Ctrl+C`` on the tool) once it had
+      written the boot partitions and ``bootfs-a``. We did not check it
+      after a boot-only layout finishes by itself; if the prompt does not
+      appear, use Route 2.
+
+2. **Get a U-Boot prompt.** The RAM U-Boot is running its DFU programming
+   service. On the serial console, press :kbd:`Ctrl+C`. The prompt is
+   ``STM32MP>``:
+
+   .. code-block:: text
+
+      Download done
+      STM32MP>
+
+3. **Start fastboot** at that prompt:
+
+   .. code-block:: text
+
+      STM32MP> fastboot usb 0
+
+   The console stays quiet while fastboot runs; it does not accept input
+   until you reset the board.
+
+4. **Check that the host sees it.** From the host:
+
+   .. code-block:: bash
+
+      fastboot devices
+
+   A board in fastboot mode appears with its serial number and
+   ``fastboot``, and ``lsusb`` shows it as ``0483:0afb``:
+
+   .. code-block:: text
+
+      $ fastboot devices
+      <serial>	fastboot
+
+   If the list is empty, check that the carrier's USB port is connected
+   and that the console showed no U-Boot error after ``fastboot usb 0``.
+
+5. **Flash the file systems.** From the image directory, use the file
+   names from the ``Binary`` column of the flash layout. For example,
+   on a 00395-01 (scarthgap):
+
+   .. code-block:: bash
+
+      S=<serial>
+      fastboot -s $S flash vendorfs-a <vendorfs image>.ext4
+      fastboot -s $S flash rootfs-a   <rootfs image>.ext4
+      fastboot -s $S flash userfs     <userfs image>.ext4
+
+   On wrynose, also flash ``bootfs-a`` the same way (checked on Dec 11). Each command prints
+   ``OKAY`` for every 32 MB chunk it sends and writes (the buffer is
+   ``max-download-size`` 0x02000000), then ``Finished``. A message
+   ``Invalid sparse file format at header magic`` before the chunks is
+   fastboot's note that the image is a raw file, not an error.
+
+6. **Boot from eMMC.** Power off, set the boot switches back to eMMC (see
+   `Serial Download Mode`_), and power on. ``fastboot -s <serial> reboot``
+   also resets the board, but we always power-cycled with the switches
+   already on eMMC.
+
+Route 2: Load Fastboot U-Boot Over DFU, No Console
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``STM32_Programmer_CLI`` leaves the RAM U-Boot in its DFU programming
+service, which is why Route 1 needs the console. ST's ``PRG-TOOLBOX-DFU``
+tool, which is installed on the Cargt lab hosts, loads the same files and then
+starts fastboot by itself. We have not confirmed where it is available
+outside the lab; ask Cargt if you do not have it. This is how we flashed a 00395-02 on wrynose on
+December 11, 2026.
+
+1. **Make a layout that only loads U-Boot.** It has only the ``-`` rows (the
+   RAM-only ones). In the image's ``flashlayout_*/fastboot/`` layout those
+   are the first three rows: the ``programmer-usb`` TF-A and the two
+   ``fastboot-emmc`` FIPs. Copy them to a new file, for example
+   ``FlashLayout_dfu_load_fastboot.tsv``:
+
+   .. code-block:: text
+
+      #Opt	Id	Name	Type	IP	Offset	Binary
+      -	0x01	fsbl-boot	Binary	none	0x0	arm-trusted-firmware/tf-a-stm32mp257f-cargt-00395-02-00365-optee-programmer-usb.stm32
+      -	0x02	fip-ddr	FIP	none	0x0	fip/fip-stm32mp257f-cargt-00395-02-00365-ddr-fastboot-emmc.bin
+      -	0x03	fip-boot	FIP	none	0x0	fip/fip-stm32mp257f-cargt-00395-02-00365-fastboot-emmc.bin
+
+   The columns are separated by tabs.
+
+2. **Put the board in USB mode** (switches as in `Serial Download Mode`_),
+   connect the USB cable, and load U-Boot:
+
+   .. code-block:: bash
+
+      PRG-TOOLBOX-DFU --serial <serial> -d FlashLayout_dfu_load_fastboot.tsv
+
+   It ends with ``U-Boot in Fastboot mode is running !``. Nothing was
+   written to the eMMC.
+
+3. **Check it:** ``fastboot devices`` lists ``<serial>	fastboot``.
+   ``fastboot -s <serial> getvar all`` reports ``product: stm32mp2`` and
+   the U-Boot version.
+
+4. **Flash with the names in the layout.** The boot partitions work here
+   too; the BL2 goes to both eMMC boot partitions, named ``mmc1boot0`` and
+   ``mmc1boot1`` in U-Boot's fastboot configuration:
+
+   .. code-block:: bash
+
+      F="fastboot -s <serial>"
+      $F flash fip-a      fip/fip-stm32mp257f-cargt-00395-02-00365-optee-emmc.bin
+      $F flash metadata1  metadata/metadata.bin
+      $F flash metadata2  metadata/metadata.bin
+      $F flash mmc1boot0  arm-trusted-firmware/tf-a-stm32mp257f-cargt-00395-02-00365-optee-emmc.stm32
+      $F flash mmc1boot1  arm-trusted-firmware/tf-a-stm32mp257f-cargt-00395-02-00365-optee-emmc.stm32
+
+   Then flash the file systems as in step 5 of Route 1. The U-Boot log
+   prints ``configured EMMC_BOOT2 for boot`` after the last boot-partition
+   write, so the board still boots from the same eMMC boot partition as
+   before.
+
+   ``fastboot getvar partition-size:mmc1boot0`` answers
+   ``invalid partition or device``, but ``fastboot flash mmc1boot0`` works.
+   Use ``getvar partition-size:<name>`` for the GPT partitions only.
+
+5. **Boot from eMMC:** power off, set the switches to eMMC, and power on.
+
+Troubleshooting
+~~~~~~~~~~~~~~~
+
+``fastboot devices`` is empty
+   The board is not in fastboot. Check the console for a U-Boot error after
+   ``fastboot usb 0``, and repeat the DFU stage.
+
+``fastboot flash`` answers ``invalid partition or device``
+   The name is not in the partition table. Use the ``Name`` column of the
+   flash layout, and run ``fastboot -s <serial> getvar partition-size:<name>``
+   to check a GPT partition. The eMMC boot partitions are the exception
+   described in Route 2.
+
+The board does not boot after the file systems are written
+   Check that the switches are on eMMC and that the boot partitions were
+   written (``fip-a``, the metadata, and both BL2 copies).
