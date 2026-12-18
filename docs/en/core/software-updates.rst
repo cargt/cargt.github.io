@@ -88,17 +88,23 @@ U-Boot environment only after these checks pass.
   the process that holds it.
 - **The update is refused while the running partition is on trial.** See the
   note under :ref:`swupdate-rollback`.
+- **The boot partition number is only ever written as 1 or 2.** ``update.sh``
+  refuses to set ``mmcpart``, or the variable that U-Boot copies into it
+  after a failed trial, to anything else, including an empty value. See the
+  warning in :ref:`u-boot-environment`.
 
 A board with ``sec_boot=yes`` boots a signed container, not these files, so
 the kernel and device tree checks do not apply to it.
 
 The A/B root partitions are not automounted. ``cargt-ab-no-automount.service``
 lists both partitions of the boot disk, when they hold ext4 file systems, in
-the ignore list of udev's automount rule at the start of each boot. A
-process in its own mount namespace therefore no longer ends up holding a
-copy of the idle partition's mount. This applies only when ``root=`` names
-partition 1 or 2 of the boot disk; with any other root, as on an NFS boot,
-the rule is left as it is.
+the ignore list of udev's automount rule at the start of each boot. The data
+partition, partition 3, is listed too, when it is ext4 with the label
+``data``, so it is mounted only at ``/data``. A process in its own mount
+namespace therefore no longer ends up holding a copy of a second mount of
+the same files. A USB stick, or an SD card in an eMMC-booted board, is still
+automounted. This applies only when ``root=`` names partition 1 or 2 of the
+boot disk; with any other root, as on an NFS boot, the rule is left as it is.
 
 .. _swupdate-rollback:
 
@@ -239,7 +245,7 @@ Four limits remain:
   formats the other partition with a new UUID and no label. A board with
   any other ``root=`` refuses updates.
 
-Three more limits apply to the published i.MX updates and to the ``-swu``
+Four more limits apply to the published i.MX updates and to the ``-swu``
 recipes they come from:
 
 - **Updates are not signed.** The ``.swu`` files have no
@@ -259,6 +265,22 @@ recipes they come from:
   ``<machine> 1.0`` on every machine. The check keeps an update off the
   wrong machine, but it does not tell board revisions of one machine apart.
   To do that, set your own revision in both from your layer.
+- **Images from before the checksum check reject a ``.swu`` with
+  checksums.** On the wrynose branch, SWUpdate checks every SHA-256 in
+  ``sw-description`` and still accepts a file that has none. An image built
+  before that change refuses a ``.swu`` that carries checksums, with
+  ``hash verification not enabled but hash supplied``. A board running such
+  an image needs one ``.swu`` without checksums first. Build it by setting
+  this in ``local.conf`` for that one build:
+
+  .. code-block:: bash
+
+     SWUGENERATOR_EXTRA_ARGS:pn-<image>-swu = "--no-hash"
+
+  After that update, the board accepts files with checksums. A file with a
+  wrong checksum fails with ``HASH mismatch`` and leaves both root
+  partitions and the U-Boot environment as they were. The checksums sit in
+  an unsigned ``sw-description``, so they give integrity, not authenticity.
 
 Getting an Update File
 ~~~~~~~~~~~~~~~~~~~~~~

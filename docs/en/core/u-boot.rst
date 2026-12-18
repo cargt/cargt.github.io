@@ -149,6 +149,17 @@ defaults:
    saveenv
    boot
 
+After a USB boot with ``uuu``, U-Boot has no boot
+device to take the environment location from, so ``saveenv`` and ``env
+default -a`` use the MMC device index built into U-Boot. In wrynose images
+that is the eMMC: device 0 on the i.MX 91 and i.MX 93 00363, and device 2 on
+the i.MX 8M Plus 00377. Images with U-Boot 2026.04 built before that setting
+was fixed had two faults. The 00377 used device 0, and after ``env default
+-a`` the ``mmcdev`` variable held an unresolved name, so every
+``mmc ${mmcdev}`` load failed with ``Bad device specification``. If you see
+that, set ``mmcdev`` to the eMMC device and run ``saveenv``, or flash a
+current image.
+
 This also clears any settings you made on purpose, such as MAC addresses
 written with ``fw_setenv`` (see :ref:`mac-addresses`) or a display device
 tree. Note them first with ``printenv`` if you need them. To reset a single
