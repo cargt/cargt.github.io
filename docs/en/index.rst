@@ -129,6 +129,7 @@ commands and package sizes.
   :caption: Security
 
   core/secure-boot
+  core/signed-application-images
   core/key-storage
   core/selinux
 
