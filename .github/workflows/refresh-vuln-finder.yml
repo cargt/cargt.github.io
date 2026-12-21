@@ -1,0 +1,87 @@
+name: Refresh Vulnerability Finder data
+
+# Builds the Vulnerability Finder at dev.cargt.com/vuln-finder/
+# (docs/tools/vuln-finder/README.md): runs sbom-cve-check on the nightly
+# wrynose cargt-image-dev SBOMs from yocto.cargt.com and once per stable kernel
+# release, then stores the finished page and its data on the
+# vuln-finder-data branch as a single commit, replacing the previous one, so
+# the branch does not grow. The deploy workflow copies that branch into the
+# site. The CVE databases are about 10 GB, so the work folder is on the
+# runner's larger /mnt disk.
+on:
+  schedule:
+    - cron: '0 6 * * *'  # every day 06:00 UTC, before the 08:00 deploy
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: vuln-finder
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Install sbom-cve-check
+        run: pip install 'sbom-cve-check[extra]'
+
+      - name: Make a work folder on the large disk
+        run: |
+          sudo mkdir -p /mnt/vuln-finder
+          sudo chown "$USER" /mnt/vuln-finder
+          df -h /mnt
+
+      # Every machine on yocto.cargt.com that has a cargt-image-dev SBOM.
+      - name: List the images to check
+        run: |
+          base=https://yocto.cargt.com/images/wrynose
+          : > images.txt
+          for m in $(curl -fsS "$base/" | grep -o 'href="[a-z0-9][^"/]*/"' | sed 's/href="//; s/\/"//'); do
+              if curl -fsSI -o /dev/null "$base/$m/cargt-image-dev-$m.rootfs.spdx.json"; then
+                  echo "wrynose/$m/cargt-image-dev" >> images.txt
+              fi
+          done
+          cat images.txt
+          [ -s images.txt ] || { echo "no SBOMs found"; exit 1; }
+
+      - name: Check the images
+        run: bash docs/tools/vuln-finder/refresh.sh /mnt/vuln-finder $(cat images.txt)
+
+      # Any image's SBOM gives the kernel rules their package; the first will do.
+      - name: Rate the stable kernel releases
+        run: |
+          sbom=$(ls /mnt/vuln-finder/images/*/sbom.spdx.json | head -n 1)
+          python3 docs/tools/vuln-finder/rate_kernels.py \
+              --db /mnt/vuln-finder/db --sbom "$sbom" --out /mnt/vuln-finder/kernels
+
+      - name: Build the page and its data
+        run: python3 docs/tools/build_vuln_finder.py --work /mnt/vuln-finder --out "$PWD/out/site/vuln-finder"
+
+      - name: Replace the vuln-finder-data branch
+        run: |
+          cd out
+          git init -q -b vuln-finder-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Vulnerability Finder data from $(date -u +%Y-%m-%d)"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" vuln-finder-data
+
+      # A push made with the workflow token does not start other workflows,
+      # so start the deploy explicitly.
+      - name: Rebuild the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-docs.yml --ref main --repo ${{ github.repository }}

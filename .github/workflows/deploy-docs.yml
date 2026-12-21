@@ -58,6 +58,26 @@ jobs:
       - name: Assemble the Image Finder
         run: python3 docs/tools/build_image_finder.py
 
+      # The Vulnerability Finder at /vuln-finder/ (docs/tools/vuln-finder/README.md):
+      # the finished page and data from the vuln-finder-data branch, written
+      # daily by refresh-vuln-finder.yml. Without it the site builds anyway,
+      # but the Vulnerability Finder page link is dead.
+      - name: Check out the Vulnerability Finder page
+        continue-on-error: true
+        uses: actions/checkout@v7
+        with:
+          ref: vuln-finder-data
+          path: docs/vuln-finder-site
+
+      - name: Add the Vulnerability Finder to the site
+        run: |
+          if [ -d docs/vuln-finder-site/site/vuln-finder ]; then
+              mkdir -p docs/en/_extra
+              cp -r docs/vuln-finder-site/site/vuln-finder docs/en/_extra/vuln-finder
+          else
+              echo "::warning::No Vulnerability Finder data; /vuln-finder/ will not be published"
+          fi
+
       # build-docs fails on any Sphinx warning not listed in
       # docs/sphinx-known-warnings.txt, so this step also gates pull requests.
       - name: Build documentation (ESP‑Docs CLI)
