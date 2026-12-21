@@ -16,7 +16,7 @@ kernel's version. The SBOM's own VEX statements are ignored, so the result depen
 only on the version; the page applies the opened SBOM's VEX afterwards.
 
 Usage: rate_kernels.py --db CVEDB --sbom IMAGE.rootfs.spdx.json --out DIR
-                       [--lines 5.15:227,6.1:193,...] [--jobs 8]
+                       [--lines 5.15:227,6.1:193,...] [--last N] [--jobs 8]
 Each line is "<major.minor>:<newest patch level>"; the default comes from
 kernel.org's releases.json. Versions already in DIR are skipped, so a rerun only
 adds new releases.
@@ -107,6 +107,7 @@ def main():
     ap.add_argument("--sbom", required=True, help="an SPDX 3.0 image SBOM with a kernel")
     ap.add_argument("--out", required=True)
     ap.add_argument("--lines", help="e.g. 6.6:163,6.12:120 (default: kernel.org's newest)")
+    ap.add_argument("--last", type=int, help="rate only the newest N patch releases of each line")
     ap.add_argument("--jobs", type=int, default=8)
     args = ap.parse_args()
     lines = ({k: int(v) for k, v in (x.split(":") for x in args.lines.split(","))}
@@ -115,7 +116,9 @@ def main():
         doc = json.load(f)
     name, purl, old = kernel_only(doc["@graph"])
     os.makedirs(args.out, exist_ok=True)
-    versions = [v for line, n in sorted(lines.items()) for v in [line] + [f"{line}.{i}" for i in range(1, n + 1)]]
+    first = lambda n: max(1, n - args.last + 1) if args.last else 1
+    versions = [v for line, n in sorted(lines.items())
+                for v in [line] * (first(n) == 1) + [f"{line}.{i}" for i in range(first(n), n + 1)]]
     jobs = [(args.db, doc, name, purl, old, v, args.out) for v in versions]
     print(f"rating {len(versions)} kernel versions from {name} {old}", flush=True)
     with multiprocessing.Pool(args.jobs) as pool:

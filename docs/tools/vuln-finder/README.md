@@ -21,7 +21,7 @@ reference images. It is a prototype: the data job below is not in CI yet.
 | File | What it does |
 |---|---|
 | `refresh.sh` | Downloads SBOMs and BUILD-INFO.txt from yocto.cargt.com and runs sbom-cve-check on each, into a work folder. The CVE databases (two git clones, about 10 GB) are kept in `<work>/db` |
-| `rate_kernels.py` | Runs sbom-cve-check once per stable kernel release (5.15, 6.1, 6.6, 6.12, 6.18 lines, newest from kernel.org) and writes the CVEs it rates Unpatched to `<work>/kernels/<version>.txt`. The page checks a kernel in an opened SBOM by its version against these, so a kernel from any BSP is checked. About 20 s per version; a rerun only rates new releases |
+| `rate_kernels.py` | Runs sbom-cve-check once per stable kernel release (the daily job rates only the newest 40 of each line, `--last 40`) (5.15, 6.1, 6.6, 6.12, 6.18 lines, newest from kernel.org) and writes the CVEs it rates Unpatched to `<work>/kernels/<version>.txt`. The page checks a kernel in an opened SBOM by its version against these, so a kernel from any BSP is checked. About 20 s per version; a rerun only rates new releases |
 | `template.html` | The page. Styles follow `../image-maps/template.html` |
 | `../build_vuln_finder.py` | Builds `docs/en/_extra/vuln-finder/` (page, per-image reports, `data/index.json`) from the work folder |
 
