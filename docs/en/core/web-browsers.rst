@@ -621,8 +621,13 @@ reset the board, and the same thing could happen on the next boot.
 The cause: when ``cog`` starts, WebKit asks the display driver for the
 vertical blanking count. If that lands while Weston is still turning the
 DSI panel on, the CPU stalls reading an LTDC display controller register
-(in ``ltdc_crtc_get_scanout_position``). Cargt has reported this to ST
-with a candidate driver fix.
+(in ``ltdc_crtc_get_scanout_position``). Cargt has reported this to ST. The
+Cargt kernel for wrynose now carries a driver patch, ``0022``, that skips the
+register read until the first frame is on screen. Cargt has not confirmed the
+cause with ST. An earlier version of the same change, built as a separate
+driver module, had 0 hangs in 8 boots, against 4 in 8 without it. The patch
+as merged is built in the kernel and has not been run on a board, so keep the
+workaround below until you have tested your own boards.
 
 The workaround is to make WebKit pace its frames with a timer, so it never
 touches the display device. Set this in ``cog``'s environment, for example

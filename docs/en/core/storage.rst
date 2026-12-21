@@ -402,6 +402,16 @@ Reading and changing variables from Linux:
    fw_setenv fdtfile boot/<name>.dtb
    fw_setenv ethaddr           # no value: delete the variable
 
+.. warning::
+
+   Never run ``fw_setenv mmcpart`` without a value. It deletes ``mmcpart``
+   from the saved environment. On a desk board that had a saved environment,
+   this left the board unable to boot from the eMMC, and it took a serial
+   download and a ``uuu`` overwrite of the environment to recover. Cargt
+   has not confirmed why, but U-Boot may stop using its built-in defaults
+   once an environment is saved. Software updates only write ``mmcpart`` as
+   ``1`` or ``2``, and ``update.sh`` refuses any other value.
+
 From the U-Boot prompt, use ``printenv``, ``setenv`` and ``saveenv``. Press a
 key during the two-second ``Hit any key to stop autoboot`` countdown to get
 the ``u-boot=>`` prompt. Some of the values ``printenv`` shows on the i.MX 93
