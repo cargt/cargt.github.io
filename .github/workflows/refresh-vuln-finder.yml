@@ -60,11 +60,14 @@ jobs:
         run: bash docs/tools/vuln-finder/refresh.sh /mnt/vuln-finder $(cat images.txt)
 
       # Any image's SBOM gives the kernel rules their package; the first will do.
-      - name: Rate the stable kernel releases
+      # Only the newest 40 releases of each line: rating all 787 stable
+      # releases took over 2.5 hours on the first run and had not finished.
+      # Older releases get a "not rated" note on the page.
+      - name: Rate the newest stable kernel releases
         run: |
           sbom=$(ls /mnt/vuln-finder/images/*/sbom.spdx.json | head -n 1)
           python3 docs/tools/vuln-finder/rate_kernels.py \
-              --db /mnt/vuln-finder/db --sbom "$sbom" --out /mnt/vuln-finder/kernels
+              --db /mnt/vuln-finder/db --sbom "$sbom" --out /mnt/vuln-finder/kernels --last 40
 
       - name: Build the page and its data
         run: python3 docs/tools/build_vuln_finder.py --work /mnt/vuln-finder --out "$PWD/out/site/vuln-finder"
