@@ -169,10 +169,11 @@ Flashing erases everything on the target storage.
         - **SD card:** write the ``.wic.bz2`` image in a card reader on a Linux
           PC with ``bmaptool``. See :ref:`sd-card-bmaptool`.
 
-        A step-by-step STM32CubeProgrammer guide is planned. DFU is slow for the
-        large partitions; to write the file systems much faster with U-Boot
-        fastboot, see :ref:`stm32mp2-fastboot`. For the 00395 A/B partition
-        layout, see :doc:`rauc-ota-updates`.
+        For the step-by-step eMMC procedure (installing the tool, USB mode,
+        the command and what it prints), see :ref:`stm32cubeprog-troubleshooting`.
+        DFU is slow for the large partitions; to write the file systems much
+        faster over fastboot, see :ref:`stm32-fastboot`. For the 00395 A/B
+        partition layout, see :doc:`rauc-ota-updates`.
 
 Step 5: Boot and Log In
 -----------------------
