@@ -11,6 +11,7 @@ __pycache__/
 docs/image-finder-scan/
 docs/image-maps-data/
 docs/en/_extra/
+docs/vuln-finder-site/
 
 # Vulnerability Finder work folder (docs/tools/vuln-finder/README.md)
 docs/vuln-finder-data/
