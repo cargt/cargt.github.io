@@ -171,7 +171,9 @@ Flashing erases everything on the target storage.
 
         For the step-by-step eMMC procedure (installing the tool, USB mode,
         the command and what it prints), see :ref:`stm32cubeprog-troubleshooting`.
-        For the 00395 A/B partition layout, see :doc:`rauc-ota-updates`.
+        DFU is slow for the large partitions; to write the file systems much
+        faster over fastboot, see :ref:`stm32-fastboot`. For the 00395 A/B
+        partition layout, see :doc:`rauc-ota-updates`.
 
 Step 5: Boot and Log In
 -----------------------
