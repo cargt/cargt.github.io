@@ -56,6 +56,23 @@ The new root file system runs after the next reboot. The script logs each
 step to ``/data/swupdate/log.txt``. If any step fails, the update is
 reported as failed and the U-Boot environment is not changed.
 
+On the wrynose branch, SWUpdate keeps its temporary files and its sockets in
+``/run/swupdate`` instead of ``/tmp``. Any user can write to ``/tmp``, so
+another user could plant a file or symbolic link there before SWUpdate
+extracts ``sw-description`` and ``update.sh``; ``/run/swupdate`` belongs to
+root and no other user can write to it. The control and progress sockets
+are ``/run/swupdate/sockinstctrl`` and ``/run/swupdate/swupdateprog``, and
+``swupdate.socket`` listens on the same paths, so the web interface,
+``swupdate-client`` and ``swupdate-progress`` need no change. systemd
+creates the directory at boot. Only ``update.sh`` and ``update-machine.sh``
+are extracted there, because the root file system archive goes straight to
+``/data/swupdate``. The log in `An Update, Step by Step`_ shows
+``update.sh`` running from ``/tmp/scripts``; on this branch it runs from
+``/run/swupdate`` instead.
+
+An image without systemd has to create ``/run/swupdate`` another way, or
+SWUpdate exits at start because it cannot create its sockets.
+
 Checks Before the Switch
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
